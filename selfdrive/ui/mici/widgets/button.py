@@ -1,0 +1,623 @@
+import math
+import pyray as rl
+from typing import Union
+from enum import Enum
+from collections.abc import Callable
+from openpilot.system.ui.widgets import Widget
+from openpilot.system.ui.widgets.label import UnifiedLabel
+from openpilot.system.ui.widgets.scroller import DO_ZOOM
+from openpilot.system.ui.lib.application import gui_app, FontWeight, MousePos
+from openpilot.common.filter_simple import BounceFilter
+
+try:
+  from openpilot.common.params import Params
+except ImportError:
+  Params = None
+
+SCROLLING_SPEED_PX_S = 50
+COMPLICATION_SIZE    = 36
+LABEL_COLOR          = rl.Color(255, 255, 255, int(255 * 0.9))
+COMPLICATION_GREY    = rl.Color(0xAA, 0xAA, 0xAA, 255)
+PRESSED_SCALE = 1.15 if DO_ZOOM else 1.07
+
+
+class ScrollState(Enum):
+  PRE_SCROLL = 0
+  SCROLLING = 1
+  POST_SCROLL = 2
+
+
+class BigCircleButton(Widget):
+  def __init__(self, icon: rl.Texture, red: bool = False, icon_offset: tuple[int, int] = (0, 0)):
+    super().__init__()
+    self._red = red
+    self._icon_offset = icon_offset
+
+    # State
+    self.set_rect(rl.Rectangle(0, 0, 180, 180))
+    self._scale_filter = BounceFilter(1.0, 0.1, 1 / gui_app.target_fps)
+    self._click_delay = 0.075
+
+    # Icons
+    self._txt_icon = icon
+    self._txt_btn_disabled_bg = gui_app.texture("icons_mici/buttons/button_circle_disabled.png", 180, 180)
+
+    self._txt_btn_bg = gui_app.texture("icons_mici/buttons/button_circle.png", 180, 180)
+    self._txt_btn_pressed_bg = gui_app.texture("icons_mici/buttons/button_circle_pressed.png", 180, 180)
+
+    self._txt_btn_red_bg = gui_app.texture("icons_mici/buttons/button_circle_red.png", 180, 180)
+    self._txt_btn_red_pressed_bg = gui_app.texture("icons_mici/buttons/button_circle_red_pressed.png", 180, 180)
+
+  def _draw_content(self, btn_y: float):
+    # draw icon
+    icon_color = rl.Color(255, 255, 255, int(255 * 0.9)) if self.enabled else rl.Color(255, 255, 255, int(255 * 0.35))
+    rl.draw_texture_ex(self._txt_icon, (self._rect.x + (self._rect.width - self._txt_icon.width) / 2 + self._icon_offset[0],
+                                        btn_y + (self._rect.height - self._txt_icon.height) / 2 + self._icon_offset[1]), 0, 1.0, icon_color)
+
+  def _render(self, _):
+    # draw background
+    txt_bg = self._txt_btn_bg if not self._red else self._txt_btn_red_bg
+    if not self.enabled:
+      txt_bg = self._txt_btn_disabled_bg
+    elif self.is_pressed:
+      txt_bg = self._txt_btn_pressed_bg if not self._red else self._txt_btn_red_pressed_bg
+
+    scale = self._scale_filter.update(PRESSED_SCALE if self.is_pressed else 1.0)
+    btn_x = self._rect.x + (self._rect.width * (1 - scale)) / 2
+    btn_y = self._rect.y + (self._rect.height * (1 - scale)) / 2
+    rl.draw_texture_ex(txt_bg, (btn_x, btn_y), 0, scale, rl.WHITE)
+
+    self._draw_content(btn_y)
+
+
+class BigCircleToggle(BigCircleButton):
+  def __init__(self, icon: rl.Texture, toggle_callback: Callable | None = None, icon_offset: tuple[int, int] = (0, 0)):
+    super().__init__(icon, False, icon_offset=icon_offset)
+    self._toggle_callback = toggle_callback
+
+    # State
+    self._checked = False
+
+    # Icons
+    self._txt_toggle_enabled = gui_app.texture("icons_mici/buttons/toggle_dot_enabled.png", 66, 66)
+    self._txt_toggle_disabled = gui_app.texture("icons_mici/buttons/toggle_dot_disabled.png", 66, 66)
+
+  def set_checked(self, checked: bool):
+    self._checked = checked
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+
+    self._checked = not self._checked
+    if self._toggle_callback:
+      self._toggle_callback(self._checked)
+
+  def _draw_content(self, btn_y: float):
+    super()._draw_content(btn_y)
+
+    # draw status icon
+    rl.draw_texture_ex(self._txt_toggle_enabled if self._checked else self._txt_toggle_disabled,
+                       (self._rect.x + (self._rect.width - self._txt_toggle_enabled.width) / 2, btn_y + 5),
+                       0, 1.0, rl.WHITE)
+
+
+
+from openpilot.system.ui.lib.multilang import multilang as _menu_lang
+
+_MENU_TW = {'Firehose Mode': '大量資料上傳模式',
+ 'INACTIVE: connect to an unmetered network': '未啟用：請連接不限流量網路',
+ 'Loading...': '載入中…',
+ 'Not set': '未設定',
+ 'SSH keys': 'SSH 金鑰',
+ 'Wi-Fi': 'Wi-Fi',
+ 'active model': '使用中的模型',
+ 'aggressive': '積極',
+ 'alpha longitudinal': '測試版\n縱向控制',
+ 'always-on driver monitor': '持續監控駕駛',
+ 'apn settings': '存取點設定',
+ 'backing up': '備份中',
+ 'backup': '備份',
+ 'backup settings': '備份設定',
+ 'cache size': '快取大小',
+ 'cancel download': '取消下載',
+ 'cellular metered': '行動數據計量',
+ 'checking...': '檢查中…',
+ 'connect': '連線',
+ 'connected': '已連線',
+ 'connecting...': '連線中…',
+ 'default': '預設',
+ 'developer': '開發人員',
+ 'device': '裝置',
+ 'device ID': '裝置識別碼',
+ 'device id': '裝置識別碼',
+ 'download failed': '下載失敗',
+ 'download update': '下載更新',
+ 'downloading': '下載中',
+ 'driver\ncamera preview': '駕駛鏡頭預覽',
+ 'driving personality': '駕駛風格',
+ 'edit': '編輯',
+ 'enable alpha\nlongitudinal': '啟用測試版\n縱向控制',
+ 'enable roaming': '啟用漫遊',
+ 'enable sunnylink': '啟用雲端連線',
+ 'enable sunnypilot': '啟用駕駛輔助',
+ 'enable tethering': '開啟熱點',
+ 'enabling alpha longitudinal': '啟用測試版縱向控制',
+ 'error': '錯誤',
+ 'experimental mode': '實驗模式',
+ 'failed': '失敗',
+ 'failed to update': '更新失敗',
+ 'favorites': '收藏優先',
+ 'firehose': '大量資料上傳模式',
+ 'forgetting...': '移除中…',
+ 'idle': '待命',
+ 'joystick debug mode': '搖桿除錯模式',
+ 'lane departure warnings': '車道偏離警示',
+ 'lateral maneuver mode': '橫向操控測試',
+ 'latest': '最新',
+ 'longitudinal maneuver mode': '縱向操控測試',
+ 'master models': '開發版模型',
+ 'metered': '計量',
+ 'models': '駕駛模型',
+ 'network': '網路',
+ 'network usage': '網路用量',
+ 'no internet': '沒有網路連線',
+ 'not connected': '未連線',
+ 'not in range': '不在範圍內',
+ 'obtaining IP...': '正在取得 IP…',
+ 'pair': '配對',
+ 'paired': '已配對',
+ 'power off': '關機',
+ 'progress': '進度',
+ 'reboot': '重新啟動',
+ 'record & upload driver camera': '錄製並上傳\n駕駛鏡頭影像',
+ 'record & upload mic audio': '錄製並上傳\n麥克風音訊',
+ 'regulatory info': '法規資訊',
+ 'relaxed': '舒適',
+ 'release models': '正式版模型',
+ 'reset': '重設',
+ 'reset calibration': '重設校正',
+ 'restore': '還原',
+ 'restore settings': '還原設定',
+ 'restoring': '還原中',
+ 'review\ntraining guide': '複習教學指南',
+ 'searching for networks': '搜尋網路中',
+ 'select model': '選擇模型',
+ 'serial': '序號',
+ 'settings backed up': '設定已備份',
+ 'sponsor': '贊助',
+ 'sponsor tier': '贊助等級',
+ 'standard': '標準',
+ 'starting': '啟動中',
+ 'starting...': '啟動中…',
+ 'subscribed': '已訂閱',
+ 'sunnylink': '雲端連線',
+ 'sunnylink uploader': '雲端上傳',
+ 'terms &\nconditions': '使用條款',
+ 'tethering': '熱點分享中',
+ 'tethering password': '熱點密碼',
+ 'thanks': '謝謝',
+ 'toggles': '功能開關',
+ 'try again later.': '請稍後再試。',
+ 'ui debug mode': '介面除錯模式',
+ 'unable to restore': '無法還原',
+ 'uninstall': '解除安裝',
+ 'uninstall sunnypilot': '解除安裝\nsunnypilot',
+ 'unmetered': '不限流量',
+ 'unsupported': '不支援',
+ 'up to date': '已是最新版本',
+ 'update now': '立即更新',
+ 'update sunnypilot': '更新駕駛輔助',
+ 'updater failed\nto respond': '更新程式無回應',
+ 'upgrade to prime': '升級 Prime',
+ 'use metric units': '使用公制',
+ 'wi-fi': 'Wi-Fi',
+ 'wrong password': '密碼錯誤'}
+
+
+from openpilot.system.ui.lib.text_measure import measure_text_cached as _menu_measure
+
+
+_MENU_TW.update({'1. sunnypilot is a driver assistance system.': '1. sunnypilot 是駕駛輔助系統。',
+ '2. You must pay attention at all times.': '2. 駕駛時請隨時保持專注。',
+ '3. You must be ready to take over at any time.': '3. 請隨時準備接手駕駛。',
+ '4. You are fully responsible for driving the car.': '4. 您須對駕駛行為負全責。',
+ 'If it does not have a clear view of the driver, unplug and remount before continuing.': '若鏡頭看不清駕駛人，\n'
+                                                                                          '請先拔除電源並重新安裝。',
+ "Next, we'll check if comma four can detect the driver properly.": '接下來將檢查 '
+                                                                    'comma '
+                                                                    'four\n'
+                                                                    '能否正確偵測駕駛人。',
+ 'Remount if your face is blocked, or driver monitoring has difficulty tracking your face.': '若臉部被遮擋或難以追蹤，\n'
+                                                                                             '請重新安裝裝置。',
+ 'Sharing your data with comma helps improve openpilot and sunnypilot for everyone.': '分享資料給 '
+                                                                                      'comma '
+                                                                                      '有助於\n'
+                                                                                      '改善 '
+                                                                                      'openpilot '
+                                                                                      '和 '
+                                                                                      'sunnypilot。',
+ 'You must accept the Terms of Service to use sunnypilot.': '須接受服務條款\n'
+                                                            '才能使用 sunnypilot。',
+ 'back': '返回',
+ 'do you want to share video data for training?': '願意分享影像供訓練嗎？',
+ 'driver camera data': '駕駛鏡頭影像',
+ 'driver monitoring\ncheck': '駕駛監控檢查',
+ 'looking for driver': '正在偵測駕駛人',
+ 'make sure comma\nfour can see your face': '請確保鏡頭看得見您的臉',
+ 'next': '下一步',
+ 'or go to https://sunnypilot.ai/terms': '或前往 sunnypilot.ai/terms',
+ 'scroll to continue': '向左滑動繼續',
+ 'sunnylink enables secured remote access to your comma device from anywhere.': '透過 '
+                                                                                'sunnylink，您可隨時隨地\n'
+                                                                                '安全地遠端存取裝置。',
+ 'sunnypilot uses the cabin camera to check if the driver is distracted.': 'sunnypilot '
+                                                                           '透過車內鏡頭\n'
+                                                                           '檢查駕駛人是否分心。',
+ 'swipe for QR code': '滑動查看 QR 碼',
+ 'terms of\nservice': '服務條款',
+ 'what is sunnypilot?': '認識 sunnypilot'})
+
+_MENU_TW.update({'Disengage to reset': '請先解除駕駛輔助\n再重設校正', 'Disengage to uninstall': '請先解除駕駛輔助\n再解除安裝', 'Disengage to reboot': '請先解除駕駛輔助\n再重啟', 'Disengage to power off': '請先解除駕駛輔助\n再關機', 'please connect to WiFi & try again': '請連上 Wi-Fi 後再試', 'please reboot & try again': '請重新啟動後再試', 'sunnylink dongle id not found': '找不到雲端裝置識別碼', 'Please connect to Wi-Fi to fetch your key.': '請連上 Wi-Fi 以取得金鑰。', 'Request timed out': '請求逾時', 'WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)': '警告! 測試版縱向控制可能\n停用自動緊急煞車（AEB）', "On this car, openpilot defaults to the stock system's built-in ACC.": '這台車的 openpilot 預設使用\n原廠自適應巡航（ACC）。', 'Enabling this will switch to openpilot longitudinal control.': '啟用後將改由 openpilot\n控制加速與減速。', 'Using Experimental mode is recommended with openpilot longitudinal control alpha.': '使用測試版縱向控制時，\n建議搭配實驗模式。', 'Changing this setting will restart openpilot if the car is powered on.': '車輛通電時，變更這項設定\n會重新啟動 openpilot。', 'checking': '檢查中', 'finalizing': '正在完成更新', 'fetching': '正在取得更新', 'waiting': '等待中', 'downloading...': '下載中…', 'checking for updates': '檢查更新', 'updating': '更新中', 'restore': '還原設定', 'backup': '備份設定', 'reboot': '重啟'})
+
+class _MenuLabel(UnifiedLabel):
+  _menu_limit = 34
+  _menu_room = 0
+  _menu_height = 100
+
+  def _update_text_cache(self, available_width):
+    text = self.text
+    if _menu_lang.language == 'zh-CHT' and any('一' <= ch <= '鿿' for ch in text):
+      room = max(1, min(available_width, self._menu_room or available_width) - 6)
+      lines = text.split('\n')
+      key = (text, room, self._menu_height, self._menu_limit, self._font_weight)
+      if getattr(self, '_fit_key', None) != key:
+        self._fit_key = key
+        for size in range(self._menu_limit, 17, -1):
+          sizes = [_menu_measure(self._font, s, size, 0) for s in lines if s]
+          if all(m.x <= room for m in sizes) and sum(m.y * 1.10 for m in sizes) <= self._menu_height:
+            break
+        self._fit_size = size
+      self.set_font_size(self._fit_size)
+      self.set_line_height(1.22)
+    super()._update_text_cache(available_width)
+
+  @property
+  def text(self):
+    original = super().text
+    if _menu_lang.language == 'zh-CHT':
+      return _MENU_TW.get(original, original)
+    return original
+
+
+class BigButton(Widget):
+  LABEL_HORIZONTAL_PADDING = 40
+  LABEL_VERTICAL_PADDING = 23  # visually matches 30 in figma
+
+  """A lightweight stand-in for the Qt BigButton, drawn & updated each frame."""
+
+  def __init__(self, text: str, value: str = "", icon: Union[rl.Texture, None] = None, scroll: bool = False):
+    super().__init__()
+    self.set_rect(rl.Rectangle(0, 0, 402, 180))
+    self.text = text
+    self.value = value
+    self._txt_icon = icon
+    self._scroll = scroll
+
+    self._scale_filter = BounceFilter(1.0, 0.1, 1 / gui_app.target_fps)
+    self._click_delay = 0.075
+    self._shake_start: float | None = None
+    self._grow_animation_until: float | None = None
+
+    self._rotate_icon_t: float | None = None
+
+    label_cls = UnifiedLabel if type(self).__name__ in ("WifiButton", "WifiNetworkButton") else _MenuLabel
+    self._label = label_cls(text, font_size=self._get_label_font_size(), font_weight=FontWeight.BOLD,
+                               text_color=LABEL_COLOR, alignment_vertical=rl.GuiTextAlignmentVertical.TEXT_ALIGN_BOTTOM, scroll=scroll,
+                               line_height=0.9)
+    self._sub_label = _MenuLabel(value, font_size=COMPLICATION_SIZE, font_weight=FontWeight.ROMAN,
+                                   text_color=COMPLICATION_GREY, alignment_vertical=rl.GuiTextAlignmentVertical.TEXT_ALIGN_BOTTOM)
+    self._update_label_layout()
+
+    self._load_images()
+
+  def set_icon(self, icon: Union[rl.Texture, None]):
+    self._txt_icon = icon
+
+  def set_rotate_icon(self, rotate: bool):
+    if rotate and self._rotate_icon_t is not None:
+      return
+    self._rotate_icon_t = rl.get_time() if rotate else None
+
+  def _load_images(self):
+    self._txt_default_bg = gui_app.texture("icons_mici/buttons/button_rectangle.png", 402, 180)
+    self._txt_pressed_bg = gui_app.texture("icons_mici/buttons/button_rectangle_pressed.png", 402, 180)
+    self._txt_disabled_bg = gui_app.texture("icons_mici/buttons/button_rectangle_disabled.png", 402, 180)
+
+  def set_touch_valid_callback(self, touch_callback: Callable[[], bool]) -> None:
+    super().set_touch_valid_callback(lambda: touch_callback() and self._grow_animation_until is None)
+
+  def _width_hint(self) -> int:
+    # Single line if scrolling, so hide behind icon if exists
+    icon_size = self._txt_icon.width if self._txt_icon and self._scroll and self.value else 0
+    return int(self._rect.width - self.LABEL_HORIZONTAL_PADDING * 2 - icon_size)
+
+  def _get_label_font_size(self):
+    if len(self.text) <= 18:
+      return 48
+    else:
+      return 42
+
+  def _update_label_layout(self):
+    self._label.set_font_size(self._get_label_font_size())
+    if self.value:
+      self._label.set_alignment_vertical(rl.GuiTextAlignmentVertical.TEXT_ALIGN_TOP)
+    else:
+      self._label.set_alignment_vertical(rl.GuiTextAlignmentVertical.TEXT_ALIGN_BOTTOM)
+
+  def set_text(self, text: str):
+    self.text = text
+    self._label.set_text(text)
+    self._update_label_layout()
+
+  def set_value(self, value: str):
+    self.value = value
+    self._sub_label.set_text(value)
+    self._update_label_layout()
+
+  def get_value(self) -> str:
+    return self.value
+
+  def get_text(self):
+    return self.text
+
+  def trigger_shake(self):
+    self._shake_start = rl.get_time()
+
+  def trigger_grow_animation(self, duration: float = 0.65):
+    self._grow_animation_until = rl.get_time() + duration
+
+  @property
+  def _shake_offset(self) -> float:
+    SHAKE_DURATION = 0.5
+    SHAKE_AMPLITUDE = 24.0
+    SHAKE_FREQUENCY = 32.0
+    if self._shake_start is None:
+      return 0.0
+    t = rl.get_time() - self._shake_start
+    if t > SHAKE_DURATION:
+      return 0.0
+    decay = 1.0 - t / SHAKE_DURATION
+    return decay * SHAKE_AMPLITUDE * math.sin(t * SHAKE_FREQUENCY)
+
+  def set_position(self, x: float, y: float) -> None:
+    super().set_position(x + self._shake_offset, y)
+
+  def _handle_background(self) -> tuple[rl.Texture, float, float, float]:
+    if self._grow_animation_until is not None:
+      if rl.get_time() >= self._grow_animation_until:
+        self._grow_animation_until = None
+
+    # draw _txt_default_bg
+    txt_bg = self._txt_default_bg
+    if not self.enabled:
+      txt_bg = self._txt_disabled_bg
+    elif self.is_pressed:
+      txt_bg = self._txt_pressed_bg
+
+    scale = self._scale_filter.update(PRESSED_SCALE if self.is_pressed or self._grow_animation_until is not None else 1.0)
+    btn_x = self._rect.x + (self._rect.width * (1 - scale)) / 2
+    btn_y = self._rect.y + (self._rect.height * (1 - scale)) / 2
+    return txt_bg, btn_x, btn_y, scale
+
+  def _draw_content(self, btn_y: float):
+    # LABEL ------------------------------------------------------------------
+    label_x = self._rect.x + self.LABEL_HORIZONTAL_PADDING
+
+    label_color = LABEL_COLOR if self.enabled else rl.Color(255, 255, 255, int(255 * 0.35))
+    self._label.set_color(label_color)
+    label_rect = rl.Rectangle(label_x, btn_y + self.LABEL_VERTICAL_PADDING, self._width_hint(),
+                              self._rect.height - self.LABEL_VERTICAL_PADDING * 2)
+    if isinstance(self._label, _MenuLabel) and _menu_lang.language == 'zh-CHT':
+      reserve = max(0, self._txt_icon.width - 2) if self._txt_icon else 0
+      if hasattr(self, '_txt_enabled_toggle'):
+        reserve = max(reserve, self._txt_enabled_toggle.width - 28)
+      self._label._menu_room = max(1, int(min(label_rect.width, self._rect.width - 2 * self.LABEL_HORIZONTAL_PADDING - reserve)))
+      self._label._menu_limit = 40 if type(self).__name__ == "SettingsBigButton" else 34
+      self._label._menu_height = 78 if self.value else 120
+      self._sub_label._menu_limit = 26
+      self._sub_label._menu_room = self._label._menu_room
+      self._sub_label._menu_height = 120 if not self.text else 48
+    self._label.render(label_rect)
+
+    if self.value:
+      label_y = btn_y + self.LABEL_VERTICAL_PADDING + self._label.get_content_height(self._width_hint())
+      if isinstance(self._label, _MenuLabel) and _menu_lang.language == 'zh-CHT':
+        label_y += 6
+      sub_label_height = btn_y + self._rect.height - self.LABEL_VERTICAL_PADDING - label_y
+      sub_label_rect = rl.Rectangle(label_x, label_y, self._width_hint(), sub_label_height)
+      self._sub_label.render(sub_label_rect)
+
+    # ICON -------------------------------------------------------------------
+    if self._txt_icon:
+      rotation = 0
+      if self._rotate_icon_t is not None:
+        rotation = (rl.get_time() - self._rotate_icon_t) * 180
+
+      # draw top right with 30px padding
+      x = self._rect.x + self._rect.width - 30 - self._txt_icon.width / 2
+      y = btn_y + 30 + self._txt_icon.height / 2
+      source_rec = rl.Rectangle(0, 0, self._txt_icon.width, self._txt_icon.height)
+      dest_rec = rl.Rectangle(x, y, self._txt_icon.width, self._txt_icon.height)
+      origin = rl.Vector2(self._txt_icon.width / 2, self._txt_icon.height / 2)
+      rl.draw_texture_pro(self._txt_icon, source_rec, dest_rec, origin, rotation, rl.Color(255, 255, 255, int(255 * 0.9)))
+
+  def _render(self, _):
+    txt_bg, btn_x, btn_y, scale = self._handle_background()
+
+    if self._scroll:
+      # draw black background since images are transparent
+      scaled_rect = rl.Rectangle(btn_x, btn_y, self._rect.width * scale, self._rect.height * scale)
+      rl.draw_rectangle_rounded(scaled_rect, 0.4, 7, rl.Color(0, 0, 0, int(255 * 0.5)))
+
+      self._draw_content(btn_y)
+      rl.draw_texture_ex(txt_bg, (btn_x, btn_y), 0, scale, rl.WHITE)
+    else:
+      rl.draw_texture_ex(txt_bg, (btn_x, btn_y), 0, scale, rl.WHITE)
+      self._draw_content(btn_y)
+
+
+class BigToggle(BigButton):
+  def __init__(self, text: str, value: str = "", initial_state: bool = False, toggle_callback: Callable | None = None):
+    super().__init__(text, value, "")
+    self._checked = initial_state
+    self._toggle_callback = toggle_callback
+
+  def _load_images(self):
+    super()._load_images()
+    self._txt_enabled_toggle = gui_app.texture("icons_mici/buttons/toggle_pill_enabled.png", 84, 66)
+    self._txt_disabled_toggle = gui_app.texture("icons_mici/buttons/toggle_pill_disabled.png", 84, 66)
+
+  def set_checked(self, checked: bool):
+    self._checked = checked
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+    self._checked = not self._checked
+    if self._toggle_callback:
+      self._toggle_callback(self._checked)
+
+  def _draw_pill(self, x: float, y: float, checked: bool):
+    # draw toggle icon top right
+    if checked:
+      rl.draw_texture_ex(self._txt_enabled_toggle, (x, y), 0, 1.0, rl.WHITE)
+    else:
+      rl.draw_texture_ex(self._txt_disabled_toggle, (x, y), 0, 1.0, rl.WHITE)
+
+  def _draw_content(self, btn_y: float):
+    super()._draw_content(btn_y)
+
+    x = self._rect.x + self._rect.width - self._txt_enabled_toggle.width
+    y = btn_y
+    self._draw_pill(x, y, self._checked)
+
+
+class BigMultiToggle(BigToggle):
+  def __init__(self, text: str, options: list[str], toggle_callback: Callable | None = None,
+               select_callback: Callable | None = None):
+    super().__init__(text, "", toggle_callback=toggle_callback)
+    assert len(options) > 0
+    self._options = options
+    self._select_callback = select_callback
+
+    self.set_value(self._options[0])
+
+  def _width_hint(self) -> int:
+    return int(self._rect.width - self.LABEL_HORIZONTAL_PADDING * 2 - self._txt_enabled_toggle.width)
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+    cur_idx = self._options.index(self.value)
+    new_idx = (cur_idx + 1) % len(self._options)
+    self.set_value(self._options[new_idx])
+    if self._select_callback:
+      self._select_callback(self.value)
+
+  def _draw_content(self, btn_y: float):
+    # don't draw pill from BigToggle
+    BigButton._draw_content(self, btn_y)
+
+    checked_idx = self._options.index(self.value)
+
+    x = self._rect.x + self._rect.width - self._txt_enabled_toggle.width
+    y = btn_y
+
+    for i in range(len(self._options)):
+      self._draw_pill(x, y, checked_idx == i)
+      y += 35
+
+
+class GreyBigButton(BigButton):
+  """Users should manage newlines with this class themselves"""
+
+  LABEL_HORIZONTAL_PADDING = 30
+
+  def __init__(self, *args, **kwargs):
+    super().__init__(*args, **kwargs)
+    self.set_touch_valid_callback(lambda: False)
+
+    self._rect.width = 476
+
+    self._label.set_font_size(36)
+    self._label.set_font_weight(FontWeight.BOLD)
+    self._label.set_line_height(1.0)
+
+    self._sub_label.set_font_size(36)
+    self._sub_label.set_text_color(rl.Color(255, 255, 255, int(255 * 0.9)))
+    self._sub_label.set_font_weight(FontWeight.DISPLAY_REGULAR)
+    self._sub_label.set_alignment_vertical(rl.GuiTextAlignmentVertical.TEXT_ALIGN_MIDDLE if not self._label.text else
+                                           rl.GuiTextAlignmentVertical.TEXT_ALIGN_BOTTOM)
+    self._sub_label.set_line_height(0.95)
+
+  @property
+  def LABEL_VERTICAL_PADDING(self):
+    return BigButton.LABEL_VERTICAL_PADDING if self._label.text else 18
+
+  def _width_hint(self) -> int:
+    return int(self._rect.width - self.LABEL_HORIZONTAL_PADDING * 2)
+
+  def _get_label_font_size(self):
+    return 36
+
+  def _render(self, _):
+    rl.draw_rectangle_rounded(self._rect, 0.4, 10, rl.Color(255, 255, 255, int(255 * 0.15)))
+    self._draw_content(self._rect.y)
+
+
+class BigMultiParamToggle(BigMultiToggle):
+  def __init__(self, text: str, param: str, options: list[str], toggle_callback: Callable | None = None,
+               select_callback: Callable | None = None):
+    super().__init__(text, options, toggle_callback, select_callback)
+    self._param = param
+
+    self._params = Params()
+    self._load_value()
+
+  def _load_value(self):
+    self.set_value(self._options[self._params.get(self._param) or 0])
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+    new_idx = self._options.index(self.value)
+    self._params.put(self._param, new_idx)
+
+
+class BigParamControl(BigToggle):
+  def __init__(self, text: str, param: str, toggle_callback: Callable | None = None):
+    super().__init__(text, "", toggle_callback=toggle_callback)
+    self.param = param
+    self.params = Params()
+    self.set_checked(self.params.get_bool(self.param, False))
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+    self.params.put_bool(self.param, self._checked, block=True)
+
+  def refresh(self):
+    self.set_checked(self.params.get_bool(self.param, False))
+
+
+# TODO: param control base class
+class BigCircleParamControl(BigCircleToggle):
+  def __init__(self, icon: rl.Texture, param: str, toggle_callback: Callable | None = None,
+               icon_offset: tuple[int, int] = (0, 0)):
+    super().__init__(icon, toggle_callback, icon_offset=icon_offset)
+    self._param = param
+    self.params = Params()
+    self.set_checked(self.params.get_bool(self._param, False))
+
+  def _handle_mouse_release(self, mouse_pos: MousePos):
+    super()._handle_mouse_release(mouse_pos)
+    self.params.put_bool(self._param, self._checked, block=True)
+
+  def refresh(self):
+    self.set_checked(self.params.get_bool(self._param, False))
