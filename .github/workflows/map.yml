@@ -1,0 +1,22 @@
+name: Publish Taiwan offline map v1
+on:
+  push:
+    branches: [publish-tw-osm-v1]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat part-?? > tw-osm-v1.tar.gz
+          sha256sum --check SHA256SUMS
+          gzip -t tw-osm-v1.tar.gz
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create tw-osm-v1 --repo "$GITHUB_REPOSITORY" --target badfc0f6699645a76cc7495db7ac528eca534f6d --prerelease --title "台灣離線導航圖資 v1" --notes-file notes.md tw-osm-v1.tar.gz SHA256SUMS
