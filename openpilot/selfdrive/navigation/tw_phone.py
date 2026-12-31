@@ -94,12 +94,16 @@ def monitor():
    previous=reconcile(previous is None,previous)
   except Exception:time.sleep(2)
 
-def handle(a,q):
+def handle(a,q,passenger=False):
  msg='';items=[]
- parked()
+ require(p.get_bool('NavigationEnabled'),'導航未開啟')
+ if a in ('search','set','clear') and (not p.get_bool('IsOffroad') or p.get_bool('IsEngaged')):
+  require(passenger is True,'行車中請由乘客操作，請確認後再試。')
  if a=='key':
+  parked()
   require(not key.exists() and re.fullmatch(r'pk\.[\w-]+\.[\w-]+',q),'請使用公開金鑰')
   probe(q)
+  parked()
   with key.open('x') as f:f.write(q)
   msg='測試路線成功，已儲存。'
  elif a=='search':
@@ -116,17 +120,17 @@ def handle(a,q):
     items.append(dict(name=props.get('full_address') or props['name'],coords=fmt(dict(latitude=l,longitude=b))))
   msg='請點選正確地點，再確認送出。' if items else '查無結果，請改用座標。'
  elif a=='set':
-  c=coords(q);require(c and key.exists());parked()
+  c=coords(q);require(c and key.exists())
   with mutex:
    remember(c)
    p.put('NavDestination',c,block=True);require(p.get('NavDestination')==c,'車機未確認目的地')
-  msg='已送到車機。路線需待行車模式及定位完成後確認。'
+  msg='已送到車機。規劃路線需要行車模式、網路和 GPS 定位。'
  elif a=='clear':
   with mutex:
    forget();p.remove('NavDestination');msg='已取消目的地。'
  elif a!='status':raise ValueError('未知操作')
  dest=p.get('NavDestination')
- return dict(ready=key.exists(),msg=msg,items=items,dest=fmt(dest) if dest else '')
+ return dict(onroad=not p.get_bool('IsOffroad') or p.get_bool('IsEngaged'),ready=key.exists(),msg=msg,items=items,dest=fmt(dest) if dest else '')
 def wifi():
  rows=json.loads(subprocess.check_output(['/usr/sbin/ip','-j','-4','addr','show','dev','wlan0'],stderr=subprocess.DEVNULL))
  for row in rows:
@@ -157,7 +161,7 @@ class H(BaseHTTPRequestHandler):
    bad.append(time.monotonic());return self.reply(403,{'msg':'配對碼不符'})
   try:
    n=int(self.headers['Content-Length']);require(0<n<=5000)
-   data=json.loads(self.rfile.read(n));res=handle(data['action'],data.get('q','').strip())
+   data=json.loads(self.rfile.read(n));res=handle(data['action'],data.get('q','').strip(),data.get('passenger') is True)
   except ValueError as e:return self.reply(400,{'msg':str(e)[:100] if type(e) is ValueError else '資料錯誤'})
   except Exception:return self.reply(503,{'msg':'連線失敗，請檢查網路或改用座標'})
   self.reply(200,res)
@@ -170,12 +174,12 @@ def main():
  threading.Thread(target=monitor,daemon=True).start()
  while True:
   try:
-   if not p.get_bool('NavigationEnabled') or not p.get_bool('IsOffroad') or not (root/'pin').is_file():
+   if not p.get_bool('NavigationEnabled') or not (root/'pin').is_file():
     time.sleep(2);continue
    ip,network=wifi()
    if not ip:time.sleep(5);continue
    address=ip+':8082'
    with HTTPServer((ip,8082),H) as server:
     server.timeout=5
-    while p.get_bool("NavigationEnabled") and p.get_bool("IsOffroad") and wifi()==(ip,network):server.handle_request()
+    while p.get_bool("NavigationEnabled") and wifi()==(ip,network):server.handle_request()
   except (OSError,subprocess.CalledProcessError,KeyError,ValueError):time.sleep(3)

@@ -2,24 +2,33 @@
 <title>SunnyPilot｜目的地</title><style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:540px;padding:24px 18px;background:#0d1826;color:#f1f6ff;font:17px/1.55 system-ui}small{color:#76e1d0;letter-spacing:1px}h1{font-size:30px;margin:18px 0}p{color:#bccde2}section{padding:18px;background:#17283e;border-radius:18px;margin:16px 0}input,button{font:inherit;width:100%;padding:13px 12px;border-radius:10px;margin:6px 0;border:1px solid #466180;background:#102032;color:white}button{background:#65e2c3;color:#062b27;border:0;font-weight:700}button.alt{background:#29415d;color:white}button:disabled{opacity:.5}#msg{color:#ffd28d}a{color:#78e0ff}label{font-weight:600}
 </style>
-<small>SUNNYPILOT　/　C4</small><h1>設定目的地</h1><p>請停妥後操作。送出後，車機要有網路和 GPS 定位才能規劃路線。</p>
+<small>SUNNYPILOT　/　C4</small><h1>設定目的地</h1><p>行車中請由乘客操作。駕駛請先安全停車。規劃路線需要網路及 GPS 定位。</p>
 <section id="pair"><p>停妥熄火後，在車機「設定 → 裝置 → 導航配對」點一下，輸入車機顯示的 8 位數。每次點選都會更換配對碼，請勿轉傳。</p><label for="pin">車機配對碼</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button id="connect">連接車機</button></section>
 <section id="config" hidden><label for="key">Mapbox 公開金鑰</label><input id="key" type="password" placeholder="pk.…" autocomplete="off"><button id="save">測試並儲存</button></section>
-<section id="main" hidden><label for="query">地址、地圖連結或座標</label><input id="query" placeholder="貼上 Google Maps 地點連結"><button id="find">查詢地點</button><div id="list"></div><p id="dest"></p><button class="alt" id="clear">取消目前目的地</button></section>
+<section id="main" hidden><div id="rider" hidden><button id="ack" class="alt">我是乘客，繼續設定目的地</button></div><div id="controls"><label for="query">地址、地圖連結或座標</label><input id="query" placeholder="貼上 Google Maps 地點連結"><button id="find">查詢地點</button><div id="list"></div><p id="dest"></p><button class="alt" id="clear">取消目前目的地</button></div></section>
 <p id="msg" role="status"></p>
 <script>
 const el=id=>document.getElementById(id);
 let pin=localStorage.getItem('pair')||'';
+let passenger=false;
+function showMode(onroad){
+ if(!onroad)passenger=false;
+ el('rider').hidden=!onroad||passenger;
+ el('controls').hidden=onroad&&!passenger;
+}
+el('ack').onclick=()=>{passenger=true;showMode(true);el('msg').textContent='';};
 async function act(action,data={}){
  el('msg').textContent='處理中…';
  try{
- const res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Pair':pin},body:JSON.stringify({action,...data})});
+ const res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Pair':pin},body:JSON.stringify({action,passenger,...data})});
  const r=await res.json(); el('msg').textContent=r.msg||'';
  if(!res.ok){
+ if(r.msg?.includes('行車中請由乘客'))showMode(true);
  if(res.status===403){localStorage.removeItem('pair');pin='';el('pair').hidden=false;el('main').hidden=true;el('config').hidden=true;el('list').replaceChildren();el('dest').textContent='';}
  return;
  }
- localStorage.setItem('pair',pin); el('pin').value='';el('pair').hidden=true;el('config').hidden=r.ready;el('main').hidden=!r.ready;
+ showMode(r.onroad);
+ localStorage.setItem('pair',pin); el('pin').value='';el('pair').hidden=true;el('config').hidden=r.ready||r.onroad;if(!r.ready&&r.onroad)el('msg').textContent='請停妥熄火後設定 Mapbox 金鑰。';el('main').hidden=!r.ready;
  el('dest').textContent=r.dest?'已設定座標　'+r.dest:'尚未設定目的地';el('clear').hidden=!r.dest;
  el('list').replaceChildren();
  for(const item of r.items||[]){
