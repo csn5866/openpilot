@@ -4,6 +4,7 @@
 </style>
 <small>SUNNYPILOT　/　C4</small><h1>設定目的地</h1><p>駕駛請先安全停車再操作手機。規劃路線需要網路及 GPS 定位。</p>
 <section id="pair"><p>停妥熄火後，在車機「設定 → 裝置 → 導航配對」點一下，輸入車機顯示的 8 位數。每次點選都會更換配對碼，請勿轉傳。</p><label for="pin">車機配對碼</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button id="connect">連接車機</button></section>
+<p id="progress" role="status" hidden></p>
 <section id="config" hidden><label for="key">Mapbox 公開金鑰</label><input id="key" type="password" placeholder="pk.…" autocomplete="off"><button id="save">測試並儲存</button></section>
 <section id="main" hidden><p id="osm" hidden>台灣離線導航 · 可搜尋地點或貼上座標。短網址與語音辨識可能需要網路。<br><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors · ODbL</a></p><div id="controls"><label for="query">地址、地圖連結或座標</label><input id="query" enterkeyhint="search" placeholder="說出地點、輸入地址或貼上連結">
 <button class="alt" id="voice">語音輸入目的地</button>
@@ -11,8 +12,10 @@
 <p id="msg" role="status"></p>
 <script>
 const el=id=>document.getElementById(id);
+let refresh;
 let pin=localStorage.getItem('pair')||'';
 async function act(action,data={}){
+ clearTimeout(refresh);
  el('msg').textContent='處理中…';
  try{
  const res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Pair':pin},body:JSON.stringify({action,...data})});
@@ -21,8 +24,11 @@ async function act(action,data={}){
  if(res.status===403){localStorage.removeItem('pair');pin='';el('pair').hidden=false;el('main').hidden=true;el('config').hidden=true;el('list').replaceChildren();el('dest').textContent='';}
  return;
  }
+ el('progress').hidden=r.offline;
+ el('progress').textContent=r.progress||'';
+ if(!r.offline&&!r.ready)refresh=setTimeout(()=>act('status'),8000);
  el('osm').hidden=!r.offline; if(r.offline)query.placeholder='地點名稱或緯度,經度';
- localStorage.setItem('pair',pin); el('pin').value='';el('pair').hidden=true;el('config').hidden=r.ready||r.onroad;if(!r.ready&&r.onroad)el('msg').textContent='請停妥熄火後設定 Mapbox 金鑰。';el('main').hidden=!r.ready;
+ localStorage.setItem('pair',pin); el('pin').value='';el('pair').hidden=true;el('config').hidden=r.ready||r.onroad||!!r.progress;el('main').hidden=!r.ready;
  el('dest').textContent=r.dest?'已設定座標　'+r.dest:'尚未設定目的地';el('clear').hidden=!r.dest;
  el('list').replaceChildren();
  for(const item of r.items||[]){

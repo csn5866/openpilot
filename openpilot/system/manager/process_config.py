@@ -65,6 +65,9 @@ def only_onroad(started: bool, params: Params, CP: car.CarParams) -> bool:
 def navigation(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("NavigationEnabled")
 
+def tw_map_needed(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return not started and not os.path.isfile("/data/tw-osm-v1/READY")
+
 def only_offroad(started: bool, params: Params, CP: car.CarParams) -> bool:
   return not started
 
@@ -125,6 +128,7 @@ procs = [
   PythonProcess("timed", "openpilot.system.timed", always_run, enabled=not PC),
 
   PythonProcess("modeld", "openpilot.selfdrive.modeld.modeld", and_(only_onroad, is_stock_model)),
+  PythonProcess("tw_map_install", "openpilot.selfdrive.navigation.tw_install", tw_map_needed, enabled=not PC),
   PythonProcess("tw_nav_phone", "openpilot.selfdrive.navigation.tw_phone", always_run, enabled=not PC),
   PythonProcess("navd", "openpilot.selfdrive.navigation.navd", navigation),
   PythonProcess("mapsd", "openpilot.selfdrive.navigation.mapsd", navigation),

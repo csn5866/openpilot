@@ -51,7 +51,8 @@ class RouteEngine:
     self.recompute_hold = 0
     self.reroute_counter = 0
 
-    if tw_offline.ACTIVE:
+    self.local = tw_offline.active()
+    if self.local:
       return
     self.mapbox_token = os.environ.get("MAPBOX_TOKEN")
     if self.mapbox_token is None:
@@ -106,7 +107,7 @@ class RouteEngine:
     cloudlog.warning(f"Calculating route {self.last_position} -> {destination}")
     self.nav_destination = destination
 
-    if tw_offline.ACTIVE:
+    if self.local:
       try:
         self.route, self.route_geometry = tw_offline.route(self.last_position, destination)
         self.step_idx = 0

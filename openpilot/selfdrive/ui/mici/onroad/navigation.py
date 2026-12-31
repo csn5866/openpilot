@@ -137,7 +137,7 @@ class NavigationPanel(Widget):
       remaining = max(0, instruction.distanceRemaining)
       self._eta_label.set_text(f'{max(1, round(seconds / 60))} min / {format_distance(remaining)}')
       self._eta_label.render(rl.Rectangle(x+9, y+rect.height-45, rect.width-18, 40))
-      if tw_offline.ACTIVE and self.map_ready:
+      if tw_offline.active() and self.map_ready:
         line = rl.Rectangle(map_rect.x, map_rect.y, map_rect.width, 19)
         rl.draw_rectangle_rec(line, rl.BLACK)
         gui_label(line, '© OpenStreetMap contributors', 14, rl.WHITE, FontWeight.MEDIUM)

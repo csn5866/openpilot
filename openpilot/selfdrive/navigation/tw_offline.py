@@ -7,7 +7,17 @@ import zlib
 from functools import lru_cache
 
 ROOT = Path('/data/tw-osm-v1')
-ACTIVE = (ROOT / 'READY').is_file()
+def active():
+  return (ROOT / 'READY').is_file()
+
+
+def progress():
+  if active():
+    return ''
+  try:
+    return (ROOT.parent / '.tw-osm-v1-install/status').read_text()[:100]
+  except OSError:
+    return '請在停車模式下連接網路，等待圖資下載'
 
 
 def db(name):

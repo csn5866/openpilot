@@ -39,7 +39,7 @@ class MapsD:
     try:
       if self.tracker is not None and now >= self.retry_at:
         if self.renderer is None:
-          self.renderer = tw_offline.renderer() if tw_offline.ACTIVE else MapRenderer(PMTiles(RemoteTiles()))
+          self.renderer = tw_offline.renderer() if tw_offline.active() else MapRenderer(PMTiles(RemoteTiles()))
         if not self.prefetched:
           # TODO: fetch the tiles more intelligently on demand
           # Every tile the route can show is fetched up front, so each render below is a cache hit.
