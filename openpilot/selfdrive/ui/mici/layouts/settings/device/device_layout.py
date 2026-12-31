@@ -208,9 +208,55 @@ class DeviceLayoutMici(NavScroller):
     terms_btn = BigButton("terms &\nconditions", "", gui_app.texture("icons_mici/settings/device/info.png", 64, 64))
     terms_btn.set_click_callback(lambda: gui_app.push_widget(ReviewTermsPage()))
 
+    def owner_pair():
+      if ui_state.ignition or ui_state.engaged or not ui_state.is_offroad():
+        gui_app.push_widget(BigDialog("請先停車", "請在駐車狀態操作"))
+        return
+      if not ui_state.params.get_bool("NavigationEnabled"):
+        gui_app.push_widget(BigDialog("請先開啟導航", "請開啟上方的導航開關"))
+        return
+      import fcntl, secrets, socket, tempfile
+      from pathlib import Path
+      folder = Path("/data/sp-phone")
+      try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+          addr = socket.inet_ntoa(fcntl.ioctl(sock.fileno(), 0x8915, b"wlan0".ljust(256, b"\0"))[20:24])
+      except OSError:
+        gui_app.push_widget(BigDialog("請連接 Wi-Fi", "手機與車機請用同一網路"))
+        return
+      try:
+        folder.mkdir(mode=0o700, exist_ok=True)
+        if folder.is_symlink() or folder.stat().st_uid != os.getuid():
+          raise OSError("Invalid pairing directory")
+        folder.chmod(0o700)
+        target = folder / "pin"
+        previous = target.read_bytes().strip() if target.exists() else b""
+        code = previous
+        while code == previous:
+          code = f"{secrets.randbelow(90000000)+10000000}".encode()
+        with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
+          tmp.write(code)
+          tmp.flush()
+          os.fsync(tmp.fileno())
+        os.replace(tmp.name, target)
+      except OSError:
+        gui_app.push_widget(BigDialog("產生失敗", "請檢查導航服務"))
+        return
+      gui_app.push_widget(BigDialog(code.decode(), f"{addr}:8082"))
+
+    owner_btn = BigButton("導航配對", "點一下產生新碼，舊碼失效")
+    owner_btn.set_enabled(lambda: ui_state.is_offroad() and not ui_state.ignition and not ui_state.engaged)
+    owner_btn.set_click_callback(owner_pair)
+
+    nav_toggle = BigParamControl("導航（測試版）", "NavigationEnabled",
+                                 description="停車後開啟，再點導航配對。請使用可信任的私人 Wi-Fi。")
+    nav_toggle.set_enabled(lambda: ui_state.is_offroad() and not ui_state.ignition and not ui_state.engaged)
+
     self._scroller.add_widgets([
       DeviceInfoLayoutMici(),
       self._pairing_button,
+      nav_toggle,
+      owner_btn,
       self._metric_toggle,
       record_front,
       record_mic,

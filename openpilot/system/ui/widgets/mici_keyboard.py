@@ -10,7 +10,7 @@ CHAR_FONT_SIZE = 42
 CHAR_NEAR_FONT_SIZE = CHAR_FONT_SIZE * 2
 SELECTED_CHAR_FONT_SIZE = 128
 CHAR_CAPS_FONT_SIZE = 38  # TODO: implement this
-NUMBER_LAYER_SWITCH_FONT_SIZE = 24
+NUMBER_LAYER_SWITCH_FONT_SIZE = 34
 KEYBOARD_COLUMN_PADDING = 33
 KEYBOARD_ROW_PADDING = {0: 44, 1: 33, 2: 44}  # TODO: 2 should be 116 with extra control keys added in
 
@@ -41,7 +41,7 @@ class Key(Widget):
   def __init__(self, char: str, font_weight: FontWeight = FontWeight.SEMI_BOLD):
     super().__init__()
     self.char = char
-    self._font = gui_app.font(font_weight)
+    self._font = gui_app.font(FontWeight.BOLD if char.isdigit() else font_weight)
     self._x_filter = BounceFilter(0.0, 0.1 * ANIMATION_SCALE, 1 / gui_app.target_fps)
     self._y_filter = BounceFilter(0.0, 0.1 * ANIMATION_SCALE, 1 / gui_app.target_fps)
     self._size_filter = BounceFilter(CHAR_FONT_SIZE, 0.1 * ANIMATION_SCALE, 1 / gui_app.target_fps)
@@ -86,6 +86,9 @@ class Key(Widget):
     x = self._rect.x + self._rect.width / 2 - text_size.x / 2
     y = self._rect.y + self._rect.height / 2 - text_size.y / 2
     rl.draw_text_ex(self._font, self.char, rl.Vector2(x, y), self._get_font_size(), 0, self._color)
+    if self._color.a > 240:
+      rl.draw_text_ex(self._font, self.char, rl.Vector2(x + 1.25, y), self._get_font_size(), 0, self._color)
+      rl.draw_text_ex(self._font, self.char, rl.Vector2(x, y + 1), self._get_font_size(), 0, self._color)
 
     if DEBUG:
       rl.draw_circle(int(self._rect.x), int(self._rect.y), 5, rl.RED)  # Debug: draw circle around key
@@ -95,7 +98,7 @@ class Key(Widget):
     self._size_filter.update(size)
 
   def _get_font_size(self) -> int:
-    return round(self._size_filter.x)
+    return round(max(60 if self.char.isdigit() else 48, self._size_filter.x) if len(self.char) == 1 else self._size_filter.x)
 
 
 class SmallKey(Key):

@@ -12,7 +12,7 @@ from openpilot.common.filter_simple import BounceFilter, FirstOrderFilter
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
-from openpilot.system.ui.widgets.label import UnifiedLabel
+from openpilot.system.ui.widgets.label import UnifiedLabel, _tc_notice
 
 from openpilot.selfdrive.ui.sunnypilot.onroad.speed_limit import SpeedLimitAlertRenderer
 
@@ -252,7 +252,7 @@ class AlertRenderer(Widget, SpeedLimitAlertRenderer):
     icon_side = alert_layout.icon.side if alert_layout.icon is not None else None
 
     # TODO: hack
-    alert_text1 = alert.text1.lower().replace('calibrating: ', 'calibrating:\n')
+    alert_text1 = _tc_notice(alert.text1).replace('calibrating: ', 'calibrating:\n')
     # TODO: there should be a common way to determine font size based on text length to maximize rect
     if len(alert_text1) <= 12:
       font_size = 92 - 10
@@ -265,7 +265,7 @@ class AlertRenderer(Widget, SpeedLimitAlertRenderer):
       font_size -= 10
 
     # keep one-line titles on one line next to the confidence ball
-    if '\n' not in alert_text1 and ' ' in alert_text1:
+    if '\n' not in alert_text1 and (' ' in alert_text1 or any('一' <= c <= '龥' for c in alert_text1)):
       font = gui_app.font(FontWeight.DISPLAY)
       while font_size > ALERT_TITLE_MIN_FONT and \
             measure_text_cached(font, alert_text1, font_size, font_size * ALERT_TITLE_LETTER_SPACING).x > alert_layout.text_rect.width:
@@ -286,7 +286,7 @@ class AlertRenderer(Widget, SpeedLimitAlertRenderer):
     self._alert_text1_label.set_alignment(TextAlignment.LEFT if icon_side != 'left' else TextAlignment.RIGHT)
     self._alert_text1_label.render(text_rect1)
 
-    alert_text2 = alert.text2.lower()
+    alert_text2 = _tc_notice(alert.text2)
 
     # randomize chars and length for testing
     if DEBUG:

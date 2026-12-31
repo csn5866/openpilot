@@ -51,6 +51,12 @@ class RouteEngine:
     self.reroute_counter = 0
 
     self.mapbox_token = os.environ.get("MAPBOX_TOKEN")
+    if self.mapbox_token is None:
+      try:
+        with open('/data/sp-phone/token') as fp:
+          self.mapbox_token = fp.read().strip() or None
+      except OSError:
+        pass
     self.api = Api(self.params.get("DongleId")) if self.mapbox_token is None else None
     self.mapbox_host = "https://api.mapbox.com" if self.mapbox_token is not None else API_HOST.rstrip('/') + '/v1/nav'
 
@@ -112,7 +118,7 @@ class RouteEngine:
       'steps': 'true',
       'banner_instructions': 'true',
       'alternatives': 'false',
-      'language': lang,
+      'language': 'zh-Hant' if self.mapbox_token and lang in ('zh-CHT','zh-TW') else lang,
     }
     if self.last_bearing is not None:
       params['bearings'] = f"{(self.last_bearing + 360) % 360:.0f},90;"
@@ -122,7 +128,7 @@ class RouteEngine:
     try:
       resp = requests.get(url, params=params, timeout=10)
       if resp.status_code != 200:
-        cloudlog.event("API request failed", status_code=resp.status_code, text=resp.text, error=True)
+        cloudlog.event("API request failed", status_code=resp.status_code, error=True)
       resp.raise_for_status()
 
       r = resp.json()
@@ -135,7 +141,7 @@ class RouteEngine:
         self.clear_route()
 
     except requests.exceptions.RequestException:
-      cloudlog.exception("failed to get route")
+      cloudlog.warning("failed to get route")
       self.clear_route()
 
   def send_instruction(self):

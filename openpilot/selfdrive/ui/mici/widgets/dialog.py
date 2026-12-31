@@ -43,6 +43,10 @@ class SettingDescriptionDialog(NavScroller):
   def __init__(self, title: str, description: str, icon: Union[rl.Texture, None] = None):
     super().__init__()
     cards = [GreyBigButton(title, "scroll for details", icon or gui_app.texture("icons_mici/setup/green_info.png", 64, 64))]
+    from openpilot.system.ui.widgets.label import _tc_text
+    description = _tc_text(description)
+    if re.search(r'[一-龥]', description):
+      description = re.sub(r'([。！？])(?=[^\n])', r'\1\n', description)
     # Explicit lines are authored cards; otherwise prefer sentence boundaries.
     paragraphs = description.splitlines() if "\n" in description else re.split(r"(?<=[.!?])\s+", description.strip())
     # Measure each card so longer text still fits with the actual font and padding.
@@ -96,7 +100,7 @@ class BigConfirmationDialog(BigDialogBase):
 class BigInputDialog(BigDialogBase):
   BACK_TOUCH_AREA_PERCENTAGE = 0.2
   BACKSPACE_RATE = 25  # hz
-  TEXT_INPUT_SIZE = 35
+  TEXT_INPUT_SIZE = 54
 
   def __init__(self,
                hint: str,
@@ -106,8 +110,8 @@ class BigInputDialog(BigDialogBase):
                auto_return_to_letters: str = "",
                text_validator: Callable[[str], bool] | None = None):
     super().__init__()
-    self._hint_label = UnifiedLabel(hint, font_size=35, text_color=rl.Color(255, 255, 255, int(255 * 0.35)),
-                                    font_weight=FontWeight.MEDIUM)
+    self._hint_label = UnifiedLabel(hint, font_size=56 if hint in ("enter password...", "請輸入密碼…") else 43, text_color=rl.WHITE,
+                                    font_weight=FontWeight.BOLD)
     self._keyboard = MiciKeyboard(auto_return_to_letters=auto_return_to_letters)
     self._keyboard.set_text(default_text)
     self._keyboard.set_enabled(lambda: self.enabled and not self.is_dismissing)  # for nav stack + NavWidget
@@ -156,9 +160,9 @@ class BigInputDialog(BigDialogBase):
     # draw current text so far below everything. text floats left but always stays in view
     text = self._keyboard.text()
     candidate_char = self._keyboard.get_candidate_character()
-    text_size = measure_text_cached(gui_app.font(FontWeight.ROMAN), text + candidate_char or self._hint_label.text, self.TEXT_INPUT_SIZE)
+    text_size = measure_text_cached(gui_app.font(FontWeight.BOLD), text + candidate_char or self._hint_label.text, self.TEXT_INPUT_SIZE)
 
-    bg_block_margin = 5
+    bg_block_margin = 18
     text_x = PADDING / 2 + self._enter_img.width + PADDING
     text_field_rect = rl.Rectangle(text_x, self._rect.y + PADDING - bg_block_margin,
                                    self._rect.width - text_x * 2,
@@ -170,12 +174,13 @@ class BigInputDialog(BigDialogBase):
       text_x -= text_size.x - text_field_rect.width
 
     rl.begin_scissor_mode(int(text_field_rect.x), int(text_field_rect.y), int(text_field_rect.width), int(text_field_rect.height))
-    rl.draw_text_ex(gui_app.font(FontWeight.ROMAN), text, rl.Vector2(text_x, text_field_rect.y), self.TEXT_INPUT_SIZE, 0, rl.WHITE)
+    for dx, dy in ((0, 0), (1.5, 0), (0, 1)):
+      rl.draw_text_ex(gui_app.font(FontWeight.BOLD), text, rl.Vector2(text_x + dx, text_field_rect.y + dy), self.TEXT_INPUT_SIZE, 0, rl.WHITE)
 
     # draw grayed out character user is hovering over
     if candidate_char:
-      candidate_char_size = measure_text_cached(gui_app.font(FontWeight.ROMAN), candidate_char, self.TEXT_INPUT_SIZE)
-      rl.draw_text_ex(gui_app.font(FontWeight.ROMAN), candidate_char,
+      candidate_char_size = measure_text_cached(gui_app.font(FontWeight.BOLD), candidate_char, self.TEXT_INPUT_SIZE)
+      rl.draw_text_ex(gui_app.font(FontWeight.BOLD), candidate_char,
                       rl.Vector2(min(text_x + text_size.x, text_field_rect.x + text_field_rect.width) - candidate_char_size.x, text_field_rect.y),
                       self.TEXT_INPUT_SIZE, 0, rl.Color(255, 255, 255, 128))
 
@@ -206,7 +211,8 @@ class BigInputDialog(BigDialogBase):
       hint_rect = rl.Rectangle(text_field_rect.x, text_field_rect.y,
                                self._rect.width - text_field_rect.x - PADDING,
                                text_field_rect.height)
-      self._hint_label.render(hint_rect)
+      for dx, dy in ((0, 0), (1.5, 0), (0, 1)):
+        self._hint_label.render(rl.Rectangle(hint_rect.x + dx, hint_rect.y + dy, hint_rect.width, hint_rect.height))
 
     # TODO: move to update state
     # make rect take up entire area so it's easier to click

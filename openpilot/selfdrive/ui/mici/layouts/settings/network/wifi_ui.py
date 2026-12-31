@@ -87,6 +87,7 @@ class WifiButton(BigButton):
 
   def __init__(self, network: Network, wifi_manager: WifiManager):
     super().__init__(normalize_ssid(network.ssid), scroll=True)
+    self._label._verbatim = True
 
     self._network = network
     self._wifi_manager = wifi_manager

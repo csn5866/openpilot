@@ -54,6 +54,16 @@ def manager_init() -> None:
   if params.get_bool("AlwaysOnDMLock"):
     params.put_bool("AlwaysOnDM", True, block=True)
 
+  # Default to Traditional Chinese on fresh installs of this branch.
+  if not PC and not os.path.exists("/data/.chronos-tw-language"):
+    if params.get("LanguageSetting") in (None, "en", "main_en"):
+      params.put("LanguageSetting", "zh-CHT", block=True)
+    try:
+      with open("/data/.chronos-tw-language", "x"):
+        pass
+    except OSError:
+      cloudlog.warning("Could not save first-run language marker")
+
   # set unset params to their default value
   for k in params.all_keys():
     default_value = params.get_default_value(k)
