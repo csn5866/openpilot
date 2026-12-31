@@ -5,7 +5,9 @@
 <small>SUNNYPILOT　/　C4</small><h1>設定目的地</h1><p>駕駛請先安全停車再操作手機。規劃路線需要網路及 GPS 定位。</p>
 <section id="pair"><p>停妥熄火後，在車機「設定 → 裝置 → 導航配對」點一下，輸入車機顯示的 8 位數。每次點選都會更換配對碼，請勿轉傳。</p><label for="pin">車機配對碼</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button id="connect">連接車機</button></section>
 <section id="config" hidden><label for="key">Mapbox 公開金鑰</label><input id="key" type="password" placeholder="pk.…" autocomplete="off"><button id="save">測試並儲存</button></section>
-<section id="main" hidden><div id="controls"><label for="query">地址、地圖連結或座標</label><input id="query" placeholder="貼上 Google Maps 地點連結"><button id="find">查詢地點</button><div id="list"></div><p id="dest"></p><button class="alt" id="clear">取消目前目的地</button></div></section>
+<section id="main" hidden><div id="controls"><label for="query">地址、地圖連結或座標</label><input id="query" enterkeyhint="search" placeholder="說出地點、輸入地址或貼上連結">
+<button class="alt" id="voice">語音輸入目的地</button>
+<div id="hint" role="status" style="color:#a8e7dc;font-size:16px;margin:6px 0"></div><button id="find">查詢地點</button><div id="list"></div><p id="dest"></p><button class="alt" id="clear">取消目前目的地</button></div></section>
 <p id="msg" role="status"></p>
 <script>
 const el=id=>document.getElementById(id);
@@ -29,7 +31,44 @@ async function act(action,data={}){
 }
 el('connect').onclick=()=>{pin=el('pin').value.trim();act('status')};
 el('save').onclick=()=>{act('key',{q:el('key').value.trim()});el('key').value=''};
-el('find').onclick=()=>act('search',{q:el('query').value.trim()});
+const query=el('query'), voice=el('voice'), hint=el('hint');
+const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
+let listening=null;
+function dictation(){
+ voice.textContent='使用鍵盤聽寫';
+ hint.textContent='點鍵盤上的麥克風，說出目的地，再點「查詢地點」。';
+ query.focus();
+}
+function search(){
+ const q=query.value.trim();
+ if(!q||listening)return;
+ query.blur();
+ el('list').replaceChildren();
+ act('search',{q});
+}
+el('find').onclick=search;
+query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search()}};
+query.oninput=()=>el('list').replaceChildren();
+if(!Recognizer)voice.textContent='使用鍵盤聽寫';
+voice.onclick=()=>{
+ if(listening)return;
+ if(!Recognizer||voice.textContent==='使用鍵盤聽寫')return dictation();
+ function finish(){listening=null;voice.disabled=false;voice.textContent='語音輸入目的地'}
+ try{
+  const rec=new Recognizer();
+  listening=rec;rec.lang='zh-TW';rec.continuous=false;rec.interimResults=false;
+  voice.disabled=true;voice.textContent='聆聽中…';hint.textContent='請說出地點，例如「台北車站」。';
+  rec.onresult=e=>{
+   if(listening!==rec)return;
+   const text=e.results[0][0].transcript.trim().replace(/[。！？]+$/,'');
+   finish();
+   if(!text){dictation();return}
+   query.value=text;hint.textContent='請核對下方地點，再送到車機。';search();
+  };
+  rec.onerror=rec.onend=()=>{if(listening===rec){finish();dictation()}};
+  rec.start();
+ }catch{finish();dictation()}
+};
 el('clear').onclick=()=>{if(confirm('取消目前目的地？'))act('clear')};
 if(pin)act('status');
 </script></html>
