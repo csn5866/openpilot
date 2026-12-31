@@ -23,8 +23,16 @@ function agnos_init {
     MANIFEST="$DIR/system/hardware/tici/agnos.json"
     if $AGNOS_PY --verify $MANIFEST; then
       sudo reboot
+      return 1
     fi
-    $DIR/system/hardware/tici/updater $AGNOS_PY $MANIFEST
+    UPDATER="$DIR/system/hardware/tici/updater"
+    # The old updater needs the device's raylib, which changed in AGNOS 20.4.
+    # updater.bin bundles its own; it picks its app by filename, so only "updater" or "updater.bin" runs.
+    if [[ "$(< /VERSION)" =~ ^19\.(6|9)$ ]] || [ "$(printf '%s\n' 20.4 "$(< /VERSION)" | sort -V | head -n1)" = "20.4" ]; then
+      UPDATER="$UPDATER.bin"
+    fi
+    "$UPDATER" "$AGNOS_PY" "$MANIFEST"
+    return 1
   fi
 }
 
@@ -229,7 +237,7 @@ function launch {
   if [ -f /AGNOS ]; then
     set_tici_hw
     set_lite_hw
-    agnos_init
+    agnos_init || { echo "AGNOS migration pending; manager blocked" >&2; exit 1; }
     set_model_fingerprint
   fi
 

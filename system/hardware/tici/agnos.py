@@ -10,7 +10,7 @@ from collections.abc import Generator
 
 import requests
 
-import openpilot.system.updated.casync.casync as casync
+
 
 SPARSE_CHUNK_FMT = struct.Struct('H2xI4x')
 CAIBX_URL = "https://commadist.azureedge.net/agnosupdate/"
@@ -188,6 +188,7 @@ def extract_compressed_image(target_slot_number: int, partition: dict, cloudlog)
 
 
 def extract_casync_image(target_slot_number: int, partition: dict, cloudlog):
+  import openpilot.system.updated.casync.casync as casync
   path = get_partition_path(target_slot_number, partition)
   seed_path = path[:-1] + ('b' if path[-1] == 'a' else 'a')
 
@@ -314,7 +315,7 @@ def verify_agnos_update(manifest_path: str, target_slot_number: int) -> bool:
 import base64
 def restore_partitions(partitions):
   with open(base64.b64decode("L3N5cy9maXJtd2FyZS9kZXZpY2V0cmVlL2Jhc2UvbW9kZWw=").decode('utf-8')) as f:
-    if f.read().strip('\x00').split('comma ')[-1] == 'tizi':
+    if f.read().strip('\x00').split('comma ')[-1] in ('tizi', 'mici'):
       return partitions
 
   partition_name_to_use = {'abl', 'boot'}
