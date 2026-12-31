@@ -94,11 +94,9 @@ def monitor():
    previous=reconcile(previous is None,previous)
   except Exception:time.sleep(2)
 
-def handle(a,q,passenger=False):
+def handle(a,q):
  msg='';items=[]
  require(p.get_bool('NavigationEnabled'),'導航未開啟')
- if a in ('search','set','clear') and (not p.get_bool('IsOffroad') or p.get_bool('IsEngaged')):
-  require(passenger is True,'行車中請由乘客操作，請確認後再試。')
  if a=='key':
   parked()
   require(not key.exists() and re.fullmatch(r'pk\.[\w-]+\.[\w-]+',q),'請使用公開金鑰')
@@ -161,7 +159,7 @@ class H(BaseHTTPRequestHandler):
    bad.append(time.monotonic());return self.reply(403,{'msg':'配對碼不符'})
   try:
    n=int(self.headers['Content-Length']);require(0<n<=5000)
-   data=json.loads(self.rfile.read(n));res=handle(data['action'],data.get('q','').strip(),data.get('passenger') is True)
+   data=json.loads(self.rfile.read(n));res=handle(data['action'],data.get('q','').strip())
   except ValueError as e:return self.reply(400,{'msg':str(e)[:100] if type(e) is ValueError else '資料錯誤'})
   except Exception:return self.reply(503,{'msg':'連線失敗，請檢查網路或改用座標'})
   self.reply(200,res)
