@@ -23,6 +23,12 @@ from openpilot.common.hardware.hw import Paths
 from openpilot.sunnypilot.system.params_migration import run_migration
 
 
+def init_navigation_default(params: Params) -> None:
+  # Leave an explicit opt-out intact, including after branch changes.
+  if not PC and params.get("NavigationEnabled") is None:
+    params.put_bool("NavigationEnabled", True, block=True)
+
+
 def manager_init() -> None:
   save_bootlog()
 
@@ -63,6 +69,8 @@ def manager_init() -> None:
         pass
     except OSError:
       cloudlog.warning("Could not save first-run language marker")
+
+  init_navigation_default(params)
 
   # set unset params to their default value
   for k in params.all_keys():
