@@ -30,6 +30,16 @@ def format_distance(meters: float) -> str:
   return f'{round(meters * CV.METER_TO_FOOT / 50) * 50} ft' if meters < 300 else f'{meters * CV.METER_TO_MILE:.1f} mi'
 
 
+def route_text(instruction):
+  modifier = instruction.maneuverModifier
+  direction = {'left': '左轉', 'right': '右轉', 'straight': '直行', 'uturn': '迴轉',
+               'slight left': '靠左', 'slight right': '靠右', 'sharp left': '向左急轉', 'sharp right': '向右急轉'}
+  action = {'arrive': '抵達目的地', 'roundabout': '圓環', 'rotary': '圓環', 'merge': '匯入',
+            'fork': '分岔路', 'off ramp': '下匝道', 'on ramp': '上匝道'}.get(instruction.maneuverType)
+  road = instruction.maneuverPrimaryText.strip() or instruction.maneuverSecondaryText.strip()
+  return action or direction.get(modifier, '下一步'), road
+
+
 class NavigationPanel(Widget):
   """Turn instructions around the map frames mapsd publishes for the model."""
 
@@ -42,6 +52,7 @@ class NavigationPanel(Widget):
     self._eta_label = UnifiedLabel('', 34, FontWeight.BOLD, rl.WHITE, scroll=True)
     self._accent = rl.Color(155, 230, 185, 255)
     self._muted = rl.Color(162, 175, 185, 255)
+    self._road = UnifiedLabel('', 24, FontWeight.BOLD, rl.WHITE, wrap_text=False, elide=True)
 
   def _update_state(self):
     if not self._client.is_connected():
@@ -69,6 +80,15 @@ class NavigationPanel(Widget):
 
   def _draw_status(self, rect):
     """What the map is waiting on, in place of the map."""
+    # Keep this presentation-only. Do not synthesize map frames for the driving model.
+    if self.routing and latest_gps_source(ui_state.sm) is not None and rect.height >= 86:
+      action, road = route_text(ui_state.sm['navInstruction'])
+      x, y, w = rect.x + 10, rect.y + 4, rect.width - 20
+      gui_label(rl.Rectangle(x, y, w, 29), action, 25, self._accent, FontWeight.BOLD)
+      self._road.set_text(road)
+      self._road.render(rl.Rectangle(x, y+30, w, 28))
+      gui_label(rl.Rectangle(x, y+59, w, 22), '底圖未載入', 18, self._muted, FontWeight.MEDIUM)
+      return
     statuses = (
       ('GPS 定位', latest_gps_source(ui_state.sm) is not None),
       ('導航路線', self.routing),
@@ -82,7 +102,8 @@ class NavigationPanel(Widget):
     x, y = rect.x, rect.y
     rl.draw_rectangle_rec(rect, rl.Color(7, 13, 18, 255))
     instruction = ui_state.sm['navInstruction']
-    if self.routing:
+    route_live = self.routing and latest_gps_source(ui_state.sm) is not None
+    if route_live:
       direction = instruction.maneuverModifier
       flip = -1 if 'left' in direction else 1
       # The maneuver arrow on a 1.4x grid, centered in the header's icon box, with round joins for the thick stroke.
@@ -102,7 +123,7 @@ class NavigationPanel(Widget):
                 alignment_vertical=TextAlignmentVertical.TOP)
     map_rect = rl.Rectangle(x+8, y+61, rect.width-16, rect.height-111)
     rl.draw_rectangle_rec(map_rect, rl.BLACK)
-    if self._texture is not None and self.map_ready:
+    if route_live and self._texture is not None and self.map_ready:
       # A 1:1 crop of the model's frame, centered horizontally with the ego near the bottom.
       width, height = min(map_rect.width, SIZE), min(map_rect.height, SIZE)
       source = rl.Rectangle((SIZE - width) // 2, min(SIZE - height, max(0, EGO[1] + MARKER_MARGIN - height)), width, height)
@@ -110,7 +131,7 @@ class NavigationPanel(Widget):
       rl.draw_texture_pro(self._texture, source, target, rl.Vector2(0, 0), 0, rl.WHITE)
     else:
       self._draw_status(map_rect)
-    if self.routing:
+    if route_live:
       seconds = max(0, instruction.timeRemaining)
       remaining = max(0, instruction.distanceRemaining)
       self._eta_label.set_text(f'{max(1, round(seconds / 60))} min / {format_distance(remaining)}')
