@@ -2,6 +2,7 @@
 import os
 
 import numpy as np
+from openpilot.selfdrive.navigation import tw_offline
 import requests
 
 import openpilot.cereal.messaging as messaging
@@ -50,6 +51,8 @@ class RouteEngine:
     self.recompute_hold = 0
     self.reroute_counter = 0
 
+    if tw_offline.ACTIVE:
+      return
     self.mapbox_token = os.environ.get("MAPBOX_TOKEN")
     if self.mapbox_token is None:
       try:
@@ -102,6 +105,15 @@ class RouteEngine:
     assert self.last_position is not None
     cloudlog.warning(f"Calculating route {self.last_position} -> {destination}")
     self.nav_destination = destination
+
+    if tw_offline.ACTIVE:
+      try:
+        self.route, self.route_geometry = tw_offline.route(self.last_position, destination)
+        self.step_idx = 0
+      except Exception:
+        self.clear_route()
+        cloudlog.warning('Taiwan offline route unavailable')
+      return
 
     lang = self.params.get('LanguageSetting')
     if lang is not None:

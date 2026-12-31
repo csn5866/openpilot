@@ -1,3 +1,4 @@
+from openpilot.selfdrive.navigation import tw_offline
 import os,json,hmac,ipaddress,time,re,subprocess,urllib.parse as u,fcntl
 from pathlib import Path
 from http.server import HTTPServer,BaseHTTPRequestHandler
@@ -105,11 +106,13 @@ def handle(a,q):
   with key.open('x') as f:f.write(q)
   msg='測試路線成功，已儲存。'
  elif a=='search':
-  require(key.exists() and q,'請輸入地點')
+  require((tw_offline.ACTIVE or key.exists()) and q,'請輸入地點')
   c=coords(q)
   if q.startswith(('https:', 'http:')):
    c=place(q);require(c,'連結未提供明確座標。請在 Google Maps 長按目的地，複製緯度和經度。')
   if c:items=[dict(name='地圖座標',coords=fmt(c))]
+  elif tw_offline.ACTIVE:
+   items=tw_offline.place_search(q)
   else:
    require(len(q)<=120,'請縮短地址')
    data=api('search/geocode/v6/forward',key.read_text(),q=q,language='zh',limit=5,country='TW',autocomplete='false')
@@ -118,17 +121,17 @@ def handle(a,q):
     items.append(dict(name=props.get('full_address') or props['name'],coords=fmt(dict(latitude=l,longitude=b))))
   msg='請點選正確地點，再確認送出。' if items else '查無結果，請改用座標。'
  elif a=='set':
-  c=coords(q);require(c and key.exists())
+  c=coords(q);require(c and (tw_offline.ACTIVE or key.exists()))
   with mutex:
    remember(c)
    p.put('NavDestination',c,block=True);require(p.get('NavDestination')==c,'車機未確認目的地')
-  msg='已送到車機。規劃路線需要行車模式、網路和 GPS 定位。'
+  msg='已送到車機。離線算路需要行車模式和 GPS 定位。' if tw_offline.ACTIVE else '已送到車機。規劃路線需要行車模式、網路和 GPS 定位。'
  elif a=='clear':
   with mutex:
    forget();p.remove('NavDestination');msg='已取消目的地。'
  elif a!='status':raise ValueError('未知操作')
  dest=p.get('NavDestination')
- return dict(onroad=not p.get_bool('IsOffroad') or p.get_bool('IsEngaged'),ready=key.exists(),msg=msg,items=items,dest=fmt(dest) if dest else '')
+ return dict(onroad=not p.get_bool('IsOffroad') or p.get_bool('IsEngaged'),offline=tw_offline.ACTIVE,ready=tw_offline.ACTIVE or key.exists(),msg=msg,items=items,dest=fmt(dest) if dest else '')
 def wifi():
  rows=json.loads(subprocess.check_output(['/usr/sbin/ip','-j','-4','addr','show','dev','wlan0'],stderr=subprocess.DEVNULL))
  for row in rows:
