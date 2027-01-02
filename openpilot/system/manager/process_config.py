@@ -10,6 +10,7 @@ from openpilot.system.manager.process import PythonProcess, NativeProcess, Daemo
 from openpilot.common.hardware.hw import Paths
 
 from openpilot.sunnypilot.mapd.mapd_manager import MAPD_PATH
+from openpilot.sunnypilot.mapd.tw_seed import PENDING as TW_MAP_PENDING
 
 from openpilot.sunnypilot.models.helpers import get_active_model_runner
 from openpilot.sunnypilot.sunnylink.utils import sunnylink_need_register, sunnylink_ready, use_sunnylink_uploader
@@ -64,6 +65,10 @@ def only_onroad(started: bool, params: Params, CP: car.CarParams) -> bool:
 
 def navigation(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("NavigationEnabled")
+
+def tw_seed_needed(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return not started and TW_MAP_PENDING.is_file()
+
 
 def tw_map_needed(started: bool, params: Params, CP: car.CarParams) -> bool:
   return not started and not os.path.isfile("/data/tw-osm-v1/READY")
@@ -128,6 +133,7 @@ procs = [
   PythonProcess("timed", "openpilot.system.timed", always_run, enabled=not PC),
 
   PythonProcess("modeld", "openpilot.selfdrive.modeld.modeld", and_(only_onroad, is_stock_model)),
+  PythonProcess("tw_map_seed", "openpilot.sunnypilot.mapd.tw_seed", tw_seed_needed, enabled=not PC),
   PythonProcess("tw_map_install", "openpilot.selfdrive.navigation.tw_install", tw_map_needed, enabled=not PC),
   PythonProcess("tw_nav_phone", "openpilot.selfdrive.navigation.tw_phone", always_run, enabled=not PC),
   PythonProcess("navd", "openpilot.selfdrive.navigation.navd", navigation),

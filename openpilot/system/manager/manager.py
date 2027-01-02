@@ -34,6 +34,12 @@ def init_chronos_preferences(params: Params) -> None:
   if PC or HARDWARE.get_device_type() != "mici" or params.get("GitCommit") is not None:
     return
 
+  from openpilot.sunnypilot.mapd.tw_seed import request
+  try:
+    request(params)
+  except OSError:
+    cloudlog.exception("Could not queue Taiwan map installation")
+
   # An explicit False or 0 is a user choice, not a missing preference.
   defaults = {
     "IsMetric": True,
