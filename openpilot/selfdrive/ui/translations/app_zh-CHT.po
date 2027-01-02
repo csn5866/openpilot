@@ -3051,3 +3051,420 @@ msgid "Drive above {} to engage"
 msgstr "車速超過 {} 才能啟用"
 
 # UI 產舊
+
+msgid "Scarab"
+msgstr "金龜子"
+
+msgid "Springbock Model"
+msgstr "跳羚"
+
+msgid "2025 Pre World Models"
+msgstr "2025 世界模型前期"
+
+msgid "2025 World Models"
+msgstr "2025 世界模型"
+
+msgid "2026 Deep RL Models"
+msgstr "2026 深度強化學習"
+
+msgid "2026 World Models"
+msgstr "2026 世界模型"
+
+msgid "Custom Merge Models"
+msgstr "自訂合併模型"
+
+msgid "Legacy Models"
+msgstr "歷代模型"
+
+msgid "Master Models"
+msgstr "主線模型"
+
+msgid "Release Models"
+msgstr "正式版模型"
+
+msgid "sunnypilot Models"
+msgstr "sunnypilot 模型"
+
+msgid "Favorite models"
+msgstr "我的最愛"
+
+msgid "LAv2"
+msgstr "LA 模型 v2"
+
+msgid "Certified Herbalist v2"
+msgstr "認證草藥師 v2"
+
+msgid "Recertified Herbalist"
+msgstr "草藥師再認證"
+
+msgid "Duck Amigo"
+msgstr "鴨子夥伴"
+
+msgid "WD40"
+msgstr "WD40 模型"
+
+msgid "North Dakota v2"
+msgstr "北達科他 v2"
+
+msgid "Notre Dame"
+msgstr "聖母院"
+
+msgid "Filet o Fish"
+msgstr "麥香魚"
+
+msgid "SP Vikander Model"
+msgstr "SP 維坎德"
+
+msgid "Tomb Raider 7"
+msgstr "古墓奇兵 7"
+
+msgid "Secret Good Openpilot"
+msgstr "隱藏版 Openpilot"
+
+msgid "Kerrygold Driving"
+msgstr "金凱利駕駛"
+
+msgid "Liquid Crystal Driving"
+msgstr "液晶駕駛"
+
+msgid "Vegetarian Filet o Fish"
+msgstr "素食麥香魚"
+
+msgid "Tomb Raider 13"
+msgstr "古墓奇兵 13"
+
+msgid "Aggressive TR"
+msgstr "進取版 TR"
+
+msgid "Tomb Raider 14"
+msgstr "古墓奇兵 14"
+
+msgid "Simple Plan Driving"
+msgstr "簡單計畫"
+
+msgid "Down to Ride v5"
+msgstr "兜風去 v5"
+
+msgid "Tomb Raider 15"
+msgstr "古墓奇兵 15"
+
+msgid "Le Tomb Raider 14"
+msgstr "法式古墓奇兵 14"
+
+msgid "Tomb Raider 16"
+msgstr "古墓奇兵 16"
+
+msgid "Space Lab 2"
+msgstr "太空實驗室 2"
+
+msgid "Space Lab 3"
+msgstr "太空實驗室 3"
+
+msgid "Down to Ride v6"
+msgstr "兜風去 v6"
+
+msgid "UV + DTR Model"
+msgstr "UV 與 DTR 合併模型"
+
+msgid "Steam Powered Model"
+msgstr "蒸汽動力"
+
+msgid "gWM Model v3"
+msgstr "gWM 模型 v3"
+
+msgid "Firehose Model"
+msgstr "消防水帶"
+
+msgid "Fly By Wire"
+msgstr "線傳飛控"
+
+msgid "Nevada Model"
+msgstr "內華達"
+
+msgid "gWM v5"
+msgstr "gWM 模型 v5"
+
+msgid "gWM v6"
+msgstr "gWM 模型 v6"
+
+msgid "gWM v8"
+msgstr "gWM 模型 v8"
+
+msgid "The Cool Peoples Model"
+msgstr "酷夥伴"
+
+msgid "North Nevada Model"
+msgstr "北內華達"
+
+msgid "North Nevada Model V2"
+msgstr "北內華達 v2"
+
+msgid "Nuggets in Digon"
+msgstr "迪貢金塊"
+
+msgid "The Cool Peoples Model v2"
+msgstr "酷夥伴 v2"
+
+msgid "The Cool Peoples Model v3"
+msgstr "酷夥伴 v3"
+
+msgid "GWM V9"
+msgstr "GWM 模型 v9"
+
+msgid "Cool GWM"
+msgstr "酷炫 GWM"
+
+msgid "Neurips Driving Model"
+msgstr "NeurIPS 駕駛"
+
+msgid "Neurips Driving Model v2"
+msgstr "NeurIPS 駕駛 v2"
+
+msgid "Planplus Model"
+msgstr "計畫加強版"
+
+msgid "Dark Souls Model"
+msgstr "黑暗靈魂"
+
+msgid "Planplus v2"
+msgstr "計畫加強版 v2"
+
+msgid "Dark Souls Model v2"
+msgstr "黑暗靈魂 v2"
+
+msgid "Macrostiff"
+msgstr "巨硬"
+
+msgid "WMI V9"
+msgstr "WMI 模型 v9"
+
+msgid "SC Model"
+msgstr "SC 模型"
+
+msgid "WMI V12"
+msgstr "WMI 模型 v12"
+
+msgid "CD210 Model"
+msgstr "CD210 模型"
+
+msgid "off policy model"
+msgstr "離策略模型"
+
+msgid "Off-policy Model v2"
+msgstr "離策略模型 v2"
+
+msgid "Off Policy Model v3"
+msgstr "離策略模型 v3"
+
+msgid "Off-Policy Model V4"
+msgstr "離策略模型 v4"
+
+msgid "Off-Policy Model v5"
+msgstr "離策略模型 v5"
+
+msgid "Pop Model"
+msgstr "流行模型"
+
+msgid "Pop Model v2"
+msgstr "流行模型 v2"
+
+msgid "OP Model"
+msgstr "OP 模型"
+
+msgid "OP Model 7"
+msgstr "OP 模型 7"
+
+msgid "OP Model 8"
+msgstr "OP 模型 8"
+
+msgid "OP Model v10"
+msgstr "OP 模型 v10"
+
+msgid "OP Model 10 v2"
+msgstr "OP 模型 10 v2"
+
+msgid "OP Model 10 V3"
+msgstr "OP 模型 10 v3"
+
+msgid "OP Model 16 Deep"
+msgstr "OP 深層模型 16"
+
+msgid "Michael RL V2"
+msgstr "麥可強化學習 v2"
+
+msgid "Rebel Legion Model"
+msgstr "反抗軍團"
+
+msgid "Get Your Hopes Up Model"
+msgstr "燃起希望"
+
+msgid "Rebellious Hope Model"
+msgstr "叛逆之光"
+
+msgid "RDF Model"
+msgstr "RDF 模型"
+
+msgid "RDF Model V2"
+msgstr "RDF 模型 v2"
+
+msgid "Terrible Super Fantastic Model"
+msgstr "超級奇幻"
+
+msgid "Kumars Vibe"
+msgstr "庫瑪風格"
+
+msgid "Falling Phoenix"
+msgstr "墜落鳳凰"
+
+msgid "Terrible Super Fantastic Do Over Model"
+msgstr "超級奇幻重製版"
+
+msgid "Cheddar Model"
+msgstr "切達起司"
+
+msgid "Sharp Cheddar"
+msgstr "濃味切達"
+
+msgid "Smoked Cheddar Model"
+msgstr "煙燻切達"
+
+msgid "Chronos"
+msgstr "時光之神"
+
+msgid "Chronos 1.1"
+msgstr "時光之神 1.1"
+
+msgid "Lebowski Model"
+msgstr "勒波斯基"
+
+msgid "Tee Time"
+msgstr "開球時刻"
+
+msgid "TTTTFBRLM"
+msgstr "TTTTFBRLM 模型"
+
+msgid "BMRLNAP Model"
+msgstr "BMRLNAP 模型"
+
+msgid "I Desire Model"
+msgstr "心願"
+
+msgid "Happy Birthday Model"
+msgstr "生日快樂"
+
+msgid "BMRLNAP Model v2"
+msgstr "BMRLNAP 模型 v2"
+
+msgid "BMRLNAP Model v3"
+msgstr "BMRLNAP 模型 v3"
+
+msgid "Sad Model"
+msgstr "憂傷"
+
+msgid "BMRLNAP Model v4"
+msgstr "BMRLNAP 模型 v4"
+
+msgid "BMRLNAP Model v6"
+msgstr "BMRLNAP 模型 v6"
+
+msgid "Cinque Terre Model"
+msgstr "五漁村"
+
+msgid "Cinque Terre Model V2"
+msgstr "五漁村 v2"
+
+msgid "Cinque Terre V3 Model"
+msgstr "五漁村 v3"
+
+msgid "Mountain Dew Model"
+msgstr "山露"
+
+msgid "Mountain Dew Model v3"
+msgstr "山露 v3"
+
+msgid "Train Track Model"
+msgstr "鐵軌"
+
+msgid "Flip Flop Model"
+msgstr "夾腳拖"
+
+msgid "Light Speed Model"
+msgstr "光速"
+
+msgid "Light Speed Model v1.1"
+msgstr "光速 v1.1"
+
+msgid "Light Speed 2"
+msgstr "光速 2"
+
+msgid "Fidx Driving Model"
+msgstr "Fidx 駕駛"
+
+msgid "Fairy tale model"
+msgstr "童話"
+
+msgid "Fairy Tale Model v1.1"
+msgstr "童話 v1.1"
+
+msgid "ETCW Driving"
+msgstr "ETCW 駕駛"
+
+msgid "Warthog Model"
+msgstr "疣豬"
+
+msgid "Impala Model"
+msgstr "黑斑羚"
+
+msgid "Impala Model v1.1"
+msgstr "黑斑羚 v1.1"
+
+msgid "Impala Model v1.2"
+msgstr "黑斑羚 v1.2"
+
+msgid "Impala Model v1.3"
+msgstr "黑斑羚 v1.3"
+
+msgid "Ass Driving Model"
+msgstr "毛驢駕駛"
+
+msgid "Ass Driving Model v1.4"
+msgstr "毛驢駕駛 v1.4"
+
+msgid "Scarab (Crumbly Cheddar) Model"
+msgstr "金龜子（碎切達）"
+
+msgid "Park first"
+msgstr "請先停車"
+
+msgid "Operate only when parked"
+msgstr "請在駐車狀態操作"
+
+msgid "Enable navigation first"
+msgstr "請先開啟導航"
+
+msgid "Turn on navigation above"
+msgstr "請開啟上方的導航開關"
+
+msgid "Connect to Wi-Fi"
+msgstr "請連接 Wi-Fi"
+
+msgid "Use the same network on both devices"
+msgstr "手機與車機請用同一網路"
+
+msgid "Could not generate code"
+msgstr "產生失敗"
+
+msgid "Check navigation service"
+msgstr "請檢查導航服務"
+
+msgid "Pair navigation"
+msgstr "導航配對"
+
+msgid "Tap for a new code. Old code expires."
+msgstr "點一下產生新碼，舊碼失效"
+
+msgid "Navigation (beta)"
+msgstr "導航（測試版）"
+
+msgid "Enable when parked, then pair navigation. Use trusted private Wi-Fi."
+msgstr "停車後開啟，再點導航配對。請使用可信任的私人 Wi-Fi。"

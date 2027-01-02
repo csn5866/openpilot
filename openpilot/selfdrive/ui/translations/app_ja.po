@@ -1165,3 +1165,93 @@ msgstr[0] "{}分前"
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 登録済み"
 
+
+msgid "Park first"
+msgstr "停車してください"
+
+msgid "Operate only when parked"
+msgstr "駐車中に操作してください"
+
+msgid "Enable navigation first"
+msgstr "ナビを有効にしてください"
+
+msgid "Turn on navigation above"
+msgstr "上のナビをオンにしてください"
+
+msgid "Connect to Wi-Fi"
+msgstr "Wi-Fi に接続してください"
+
+msgid "Use the same network on both devices"
+msgstr "同じネットワークに接続してください"
+
+msgid "Could not generate code"
+msgstr "コード生成失敗"
+
+msgid "Check navigation service"
+msgstr "ナビサービスを確認してください"
+
+msgid "Pair navigation"
+msgstr "ナビのペアリング"
+
+msgid "Tap for a new code. Old code expires."
+msgstr "タップで新しいコードを発行し、古いコードを無効にします"
+
+msgid "Navigation (beta)"
+msgstr "ナビ（テスト版）"
+
+msgid "Enable when parked, then pair navigation. Use trusted private Wi-Fi."
+msgstr "駐車中に有効にしてからナビをペアリングしてください。信頼できる個人の Wi-Fi を使用してください。"
+
+msgid "driving"
+msgstr "運転"
+
+msgid "network"
+msgstr "ネットワーク"
+
+msgid "device"
+msgstr "デバイス"
+
+msgid "software"
+msgstr "ソフトウェア"
+
+msgid "developer"
+msgstr "開発者"
+
+msgid "models"
+msgstr "モデル"
+
+msgid "small models"
+msgstr "小型モデル"
+
+msgid "big models"
+msgstr "大型モデル"
+
+msgid "active"
+msgstr "使用中"
+
+msgid "slide to"
+msgstr "スライドして"
+
+msgid "reboot"
+msgstr "再起動"
+
+msgid "select model"
+msgstr "モデル選択"
+
+msgid "active model"
+msgstr "使用中のモデル"
+
+msgid "small model"
+msgstr "小型モデル"
+
+msgid "big model"
+msgstr "大型モデル"
+
+msgid "refresh models"
+msgstr "一覧を更新"
+
+msgid "clear cache"
+msgstr "キャッシュ消去"
+
+msgid "cancel download"
+msgstr "ダウンロード中止"

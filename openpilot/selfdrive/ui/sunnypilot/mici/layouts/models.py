@@ -4,6 +4,7 @@ Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors.
 This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
+import re
 import time
 
 import raylib_nb as rl
@@ -17,10 +18,41 @@ from openpilot.selfdrive.ui.sunnypilot.model_info import (active_source, big_mod
                                                            default_model_name, model_cache_size_mb, model_info, queued_name,
                                                            refresh_in_progress, refresh_model_list)
 from openpilot.system.ui.lib.application import FontWeight, gui_app
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import multilang, tr
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.widgets.scroller import NavScroller
+
+_MONTHS = "January February March April May June July August September October November December".split()
+
+
+def _model_parts(name: str) -> tuple[str, str]:
+  # Only translate presentation strings, never the bundle keys or references.
+  base = name.removesuffix(" (Default)")
+  if base != name:
+    return f"{tr(base)}（{tr('default')}）", base
+  date = re.search(r" \(([A-Za-z]+) (\d{1,2}), (\d{4})\)$", name)
+  if date and date[1] in _MONTHS:
+    base = name[:date.start()].strip()
+    return tr(base), f"{base}  ·  {date[3]}/{_MONTHS.index(date[1]) + 1:02d}/{int(date[2]):02d}"
+  return tr(name), name
+
+
+def _model_label(name: str) -> str:
+  return _model_parts(name)[0] if multilang.language == "zh-CHT" else name.lower()
+
+
+def _model_button(name: str) -> BigButton:
+  if multilang.language != "zh-CHT":
+    return BigButton(name.lower())
+  title, detail = _model_parts(name)
+  btn = BigButton(title, value=detail, scroll=True)
+  # Keep long upstream names and release dates readable on the narrow screen.
+  btn._sub_label._scroll = True
+  btn._sub_label._elide = False
+  btn._sub_label._wrap_text = False
+  return btn
+
 
 def _model_info() -> tuple[str, str, str]:
   """(active model, info header, info text) for the panel. Runner-matched: the
@@ -32,13 +64,13 @@ def _model_info() -> tuple[str, str, str]:
   if carry_display is None:
     big = get_selected_bundle(ui_state.params, "chestnut")
     carry_display = big.displayName if big else default_model_name("chestnut")
-  active_text = (carry_display or active_name).lower()
+  active_text = _model_label(carry_display or active_name)
   if state == 'failed':
     return active_text, tr("big model"), tr("unavailable")
   if state == 'loading':
     return active_text, tr("big model"), tr("getting ready")
   header = tr("small model") if source == "chestnut" else tr("big model")
-  return active_text, header, other_name.lower()
+  return active_text, header, _model_label(other_name)
 
 
 class CurrentModelInfo(Widget):
@@ -131,9 +163,12 @@ class ModelsLayoutMici(NavScroller):
     active = active_source()
     for source, label in (("qcom", tr("small models")), ("chestnut", tr("big models"))):
       bundle = get_selected_bundle(ui_state.params, source)
-      value = (bundle.internalName if bundle else default_model_name(source)).lower()
+      value = default_model_name(source)
+      if bundle:
+        value = bundle.displayName if multilang.language == "zh-CHT" else bundle.internalName
+      value = _model_label(value)
       if source == active:
-        value += f" ({tr('active')})"
+        value += "\n" + tr("active") if multilang.language == "zh-CHT" else f" ({tr('active')})"
       btn = BigButton(label.lower(), value=value)
       btn.set_click_callback(lambda s=source: self._select_hardware(s))
       hardware_btns.append(btn)
@@ -153,12 +188,15 @@ class ModelsLayoutMici(NavScroller):
     folders = self._get_grouped_bundles(bundles, favorites)
 
     folder_buttons = []
-    default_btn = BigButton(default_model_name(source).lower())
+    default_btn = _model_button(default_model_name(source))
     default_btn.set_click_callback(lambda s=source: self._select_default(s))
     folder_buttons.append(default_btn)
 
     for folder in sorted(folders.keys(), key=lambda f: max((bundle.index for bundle in folders[f]), default=-1), reverse=True):
-      btn = BigButton(folder.lower())
+      title = folder.lower()
+      if multilang.language == "zh-CHT":
+        title = tr("Favorite models") if title == "favorites" else tr(folder)
+      btn = BigButton(title, scroll=True)
       btn.set_click_callback(lambda f=folder: self._select_folder(f))
       if folder.lower() == "favorites":
         folder_buttons.insert(0, btn)
@@ -199,7 +237,7 @@ class ModelsLayoutMici(NavScroller):
 
     btns = []
     for bundle in bundles:
-      btn = BigButton(bundle.displayName.lower())
+      btn = _model_button(bundle.displayName)
       btn.set_click_callback(lambda b=bundle: self._select_model(b))
       btns.append(btn)
     self._push_selection_view(btns)
@@ -268,7 +306,7 @@ class ModelsLayoutMici(NavScroller):
 
     if manager.selectedBundle and manager.selectedBundle.status == custom.ModelManagerSP.DownloadStatus.failed:
       self.current_model_info.info_header.set_text(tr("error"))
-      self.current_model_info.info_text.set_text(f"{manager.selectedBundle.internalName.lower()}  |  {tr('download failed')}")
+      self.current_model_info.info_text.set_text(f"{_model_label(manager.selectedBundle.internalName)}  |  {tr('download failed')}")
 
     elif manager.selectedBundle and manager.selectedBundle.status == custom.ModelManagerSP.DownloadStatus.downloading:
       self.cancel_download_btn.set_visible(ui_state.params.get("ModelManager_DownloadRef") is not None)
@@ -297,9 +335,9 @@ class ModelsLayoutMici(NavScroller):
       self.current_model_info.current_model_header.set_text(header)
       self.cancel_download_btn.set_text(tr("cancel verification") if verifying else tr("cancel download"))
       self.current_model_info.current_model_header._shimmer = True
-      name_text = manager.selectedBundle.internalName.lower()
+      name_text = _model_label(manager.selectedBundle.internalName)
       if queued := queued_name(manager.selectedBundle.ref):
-        name_text += f"  |  {queued.lower()} {tr('queued')}"
+        name_text += f"  |  {_model_label(queued)} {tr('queued')}"
       self.current_model_info.current_model_text.set_text(name_text)
       self.current_model_info.info_header.set_text(tr("progress") + self._download_progress)
       self.current_model_info.info_header._shimmer = True

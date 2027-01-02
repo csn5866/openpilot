@@ -14,9 +14,9 @@ from openpilot.selfdrive.ui.mici.widgets.dialog import BigDialog, BigConfirmatio
 from openpilot.selfdrive.ui.mici.onroad.cabin_camera_dialog import CabinCameraDialog
 from openpilot.selfdrive.ui.mici.layouts.onboarding import TrainingGuide, TermsPage
 from openpilot.selfdrive.ui.layouts.settings.common import restart_needed_callback
-from openpilot.system.ui.lib.application import gui_app, MousePos
+from openpilot.system.ui.lib.application import FontWeight, gui_app, MousePos
 from openpilot.selfdrive.ui.sunnypilot.mici.layouts.onboarding import ReviewTrainingGuideSP
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import multilang, tr
 from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
 from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
@@ -210,10 +210,10 @@ class DeviceLayoutMici(NavScroller):
 
     def owner_pair():
       if ui_state.ignition or ui_state.engaged or not ui_state.is_offroad():
-        gui_app.push_widget(BigDialog("請先停車", "請在駐車狀態操作"))
+        gui_app.push_widget(BigDialog(tr("Park first"), tr("Operate only when parked")))
         return
       if not ui_state.params.get_bool("NavigationEnabled"):
-        gui_app.push_widget(BigDialog("請先開啟導航", "請開啟上方的導航開關"))
+        gui_app.push_widget(BigDialog(tr("Enable navigation first"), tr("Turn on navigation above")))
         return
       import fcntl, secrets, socket, tempfile
       from pathlib import Path
@@ -222,7 +222,7 @@ class DeviceLayoutMici(NavScroller):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
           addr = socket.inet_ntoa(fcntl.ioctl(sock.fileno(), 0x8915, b"wlan0".ljust(256, b"\0"))[20:24])
       except OSError:
-        gui_app.push_widget(BigDialog("請連接 Wi-Fi", "手機與車機請用同一網路"))
+        gui_app.push_widget(BigDialog(tr("Connect to Wi-Fi"), tr("Use the same network on both devices")))
         return
       try:
         folder.mkdir(mode=0o700, exist_ok=True)
@@ -240,21 +240,27 @@ class DeviceLayoutMici(NavScroller):
           os.fsync(tmp.fileno())
         os.replace(tmp.name, target)
       except OSError:
-        gui_app.push_widget(BigDialog("產生失敗", "請檢查導航服務"))
+        gui_app.push_widget(BigDialog(tr("Could not generate code"), tr("Check navigation service")))
         return
       gui_app.push_widget(BigDialog(code.decode(), f"{addr}:8082"))
 
-    owner_btn = BigButton("導航配對", "點一下產生新碼，舊碼失效")
+    owner_btn = BigButton(tr("Pair navigation"), tr("Tap for a new code. Old code expires."))
     owner_btn.set_enabled(lambda: ui_state.is_offroad() and not ui_state.ignition and not ui_state.engaged)
     owner_btn.set_click_callback(owner_pair)
 
-    nav_toggle = BigParamControl("導航（測試版）", "NavigationEnabled",
-                                 description="停車後開啟，再點導航配對。請使用可信任的私人 Wi-Fi。")
+    nav_toggle = BigParamControl(tr("Navigation (beta)"), "NavigationEnabled",
+                                 description=tr("Enable when parked, then pair navigation. Use trusted private Wi-Fi."))
     nav_toggle.set_enabled(lambda: ui_state.is_offroad() and not ui_state.ignition and not ui_state.engaged)
+
+    language_btn = BigButton(tr("Change Language"), multilang.codes.get(multilang.language, "English"), scroll=True)
+    language_btn._sub_label.set_font_weight(FontWeight.UNIFONT)
+    language_btn.set_enabled(self._can_change_language)
+    language_btn.set_click_callback(self._show_languages)
 
     self._scroller.add_widgets([
       DeviceInfoLayoutMici(),
       self._pairing_button,
+      language_btn,
       nav_toggle,
       owner_btn,
       self._metric_toggle,
@@ -270,6 +276,37 @@ class DeviceLayoutMici(NavScroller):
     ])
 
     ui_state.add_engaged_transition_callback(self._update_toggles)
+
+  def _can_change_language(self):
+    return ui_state.is_offroad() and not ui_state.ignition and not ui_state.engaged
+
+  def _show_languages(self):
+    if not self._can_change_language():
+      return
+    menu = NavScroller()
+    buttons = []
+    for code in ("zh-CHT", "en", "ja"):
+      name = multilang.codes[code]
+      current = code == multilang.language
+      btn = BigButton(name, value=tr("active") if current else "", scroll=True)
+      btn._label.set_font_weight(FontWeight.UNIFONT)
+      btn.set_enabled(False if current else self._can_change_language)
+      btn.set_click_callback(lambda lang=code: self._confirm_language(lang))
+      buttons.append(btn)
+    menu._scroller.add_widgets(buttons)
+    gui_app.push_widget(menu)
+
+  def _confirm_language(self, code):
+    if not self._can_change_language() or code not in ("zh-CHT", "en", "ja") or code == multilang.language:
+      return
+
+    def confirm():
+      if self._can_change_language():
+        ui_state.params.put("LanguageSetting", code, block=True)
+        ui_state.params.put_bool("DoReboot", True, block=True)
+
+    icon = gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70)
+    gui_app.push_widget(BigConfirmationDialog(f"{tr('slide to')}\n{tr('reboot')}", icon, confirm))
 
   def _on_metric_toggle(self, state: bool):
     ui_state.params.put_bool("IsMetric", state, block=True)
