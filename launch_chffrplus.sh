@@ -250,9 +250,20 @@ function launch {
 
   # start manager
   cd system/manager
-  if ! python3 -IB "$DIR/tools/check_c4_prebuilt.py"; then
+  # First-boot timing uses uptime so network clock corrections do not skew the result.
+  local timing=/data/d-pre-first-boot.log
+  if (set -C; umask 077; echo "boot $(cat /proc/sys/kernel/random/boot_id)" > "$timing") 2>/dev/null; then
+    echo "check $(cut -d' ' -f1 /proc/uptime)" >> "$timing"
+  else
+    timing=/dev/null
+  fi
+  if python3 -IB "$DIR/tools/check_c4_prebuilt.py"; then
+    echo "prebuilt $(cut -d' ' -f1 /proc/uptime)" >> "$timing"
+  else
+    echo "compile $(cut -d' ' -f1 /proc/uptime)" >> "$timing"
     ./build.py || return 1
   fi
+  echo "manager $(cut -d' ' -f1 /proc/uptime)" >> "$timing"
   ./manager.py
 
   # if broken, keep on screen error
