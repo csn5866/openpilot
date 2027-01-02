@@ -29,6 +29,26 @@ def init_navigation_default(params: Params) -> None:
     params.put_bool("NavigationEnabled", True, block=True)
 
 
+def init_chronos_preferences(params: Params) -> None:
+  # GitCommit is persisted at the end of first-run setup. Never reseed existing devices.
+  if PC or HARDWARE.get_device_type() != "mici" or params.get("GitCommit") is not None:
+    return
+
+  # An explicit False or 0 is a user choice, not a missing preference.
+  defaults = {
+    "IsMetric": True,
+    "IsLdwEnabled": True,
+    "BlindSpot": True,
+    "ShowTurnSignals": True,
+    "RoadEdgeLaneChangeEnabled": True,
+    "AutoLaneChangeTimer": 3,  # AutoLaneChangeMode.ONE_SECOND
+    "LaneTurnDesire": True,
+  }
+  for key, value in defaults.items():
+    if params.get(key) is None:
+      params.put(key, value, block=True)
+
+
 def manager_init() -> None:
   save_bootlog()
 
@@ -71,6 +91,7 @@ def manager_init() -> None:
       cloudlog.warning("Could not save first-run language marker")
 
   init_navigation_default(params)
+  init_chronos_preferences(params)
 
   # set unset params to their default value
   for k in params.all_keys():
