@@ -5,6 +5,15 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 source "$DIR/launch_env.sh"
 
 function agnos_init {
+  local detected route
+  detected=$("$DIR/tools/c4-detect.sh" d) || { echo "$detected" >&2; return 1; }
+  route=${detected##* }
+  [[ "$AGNOS_VERSION" == 18.4 ]] || return 1
+  case "$route" in
+    native|updater|updater.bin) ;;
+    *) return 1 ;;
+  esac
+  echo "$detected"
   # TODO: move this to agnos
   sudo rm -f /data/etc/NetworkManager/system-connections/*.nmmeta
   rm -f /data/scons_cache/config.lock
@@ -18,19 +27,14 @@ function agnos_init {
   sudo chmod 660 /dev/adsprpc-smd /dev/ion /dev/kgsl-3d0
 
   # Check if AGNOS update is required
-  if [ $(< /VERSION) != "$AGNOS_VERSION" ]; then
+  if [[ "$route" != native ]]; then
     AGNOS_PY="$DIR/system/hardware/tici/agnos.py"
     MANIFEST="$DIR/system/hardware/tici/agnos.json"
     if $AGNOS_PY --verify $MANIFEST; then
       sudo reboot
       return 1
     fi
-    UPDATER="$DIR/system/hardware/tici/updater"
-    # The old updater needs the device's raylib, which changed in AGNOS 20.4.
-    # updater.bin bundles its own; it picks its app by filename, so only "updater" or "updater.bin" runs.
-    if [[ "$(< /VERSION)" =~ ^19\.(6|9)$ ]] || [ "$(printf '%s\n' 20.4 "$(< /VERSION)" | sort -V | head -n1)" = "20.4" ]; then
-      UPDATER="$UPDATER.bin"
-    fi
+    UPDATER="$DIR/system/hardware/tici/$route"
     "$UPDATER" "$AGNOS_PY" "$MANIFEST"
     return 1
   fi
