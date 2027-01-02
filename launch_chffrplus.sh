@@ -250,8 +250,8 @@ function launch {
 
   # start manager
   cd system/manager
-  if [ ! -f $DIR/prebuilt ]; then
-    ./build.py
+  if ! python3 -IB "$DIR/tools/check_c4_prebuilt.py"; then
+    ./build.py || return 1
   fi
   ./manager.py
 
