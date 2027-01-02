@@ -14,7 +14,7 @@ def matches(root, sysroot):
     if (device / 'idVendor').is_file() and int((device / 'idVendor').read_text(), 16) == 0xADD1:
       if int((device / 'idProduct').read_text(), 16) == 1:
         return False
-  lines = (root / 'prebuilt').read_text().splitlines()
+  lines = (root / 'tools/c4-runtime.sha256').read_text().splitlines()
   if len(lines) != 107:
     return False
   for line in lines:
